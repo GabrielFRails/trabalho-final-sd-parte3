@@ -1,6 +1,16 @@
-# Trabalho Final de Sistemas Distribuídos — Parte 3: mecanismo de coordenação baseado em ordenação total de mensagens
+# Trabalho Final de Sistemas Distribuídos — Parte 3: coordenação com ordenação total de mensagens
 
-Continuação da [Parte 2](docs/parte2.md), que é dar significado ao código da parte [Parte 1](docs/parte1.md) em que simulamos N agências de um banco com multicast usando FIFO para ordenar as mensagens.
+Continuação iterativa da [Parte 2](docs/parte2.md) (banco replicado sobre
+multicast UDP confiável + FIFO) e da [Parte 1](docs/parte1.md) (migração para
+gRPC, confiabilidade UDP e ordenação FIFO).
+
+Na Parte 2, demonstramos na prática que **entrega confiável + ordem FIFO por
+remetente não bastam** para manter consistentes réplicas de uma base de dados
+quando há operações que não comutam (como depósitos, juros, saques e
+transferências). Nesta **Parte 3**, projetamos e implementamos um **mecanismo
+de coordenação baseado em ordenação total de mensagens com relógios lógicos de
+Lamport** (Tanenbaum & van Steen, Cap. 5) e verificamos experimentalmente sua
+eficácia e seu custo de comunicação.
 
 ## Integrantes
 
@@ -10,286 +20,276 @@ Continuação da [Parte 2](docs/parte2.md), que é dar significado ao código da
 
 ## Sumário
 
-1. [Aplicação](#aplicação)
-2. [Arquitetura](#arquitetura)
-3. [Protocolo](#protocolo)
-4. [Fluxo de uma rodada](#fluxo-de-uma-rodada)
-5. [Melhorias no código-base](#melhorias-no-código-base)
-6. [Execução](#execução)
-7. [Configuração](#configuração)
-8. [Resultados](#resultados)
-9. [Limitações e próximas partes](#limitações-e-próximas-partes)
+1. [Problema e aplicação (resumo da Parte 2)](#problema-e-aplicação-resumo-da-parte-2)
+2. [Mecanismo de coordenação: ordem total com relógios de Lamport](#mecanismo-de-coordenação-ordem-total-com-relógios-de-lamport)
+3. [Arquitetura e evoluções da Parte 2 para a Parte 3](#arquitetura-e-evoluções-da-parte-2-para-a-parte-3)
+4. [Protocolo](#protocolo)
+5. [Execução e configuração](#execução-e-configuração)
+6. [Resultados experimentais](#resultados-experimentais)
+7. [Considerações sobre garantia de consistência](#considerações-sobre-garantia-de-consistência)
+8. [Limitações e ponte para a Parte 4](#limitações-e-ponte-para-a-parte-4)
 
-## Aplicação
+---
 
-### Cenário
+## Problema e aplicação (resumo da Parte 2)
 
-Um banco tem agências em regiões diferentes. Cada agência guarda uma cópia
-dos saldos de todas as contas, para atender clientes localmente, inclusive
-consultas, sem depender de um servidor central. Quando um cliente faz uma
-operação numa agência, ela envia a operação a todas as agências, inclusive a
-si mesma, por multicast. **Nenhuma agência altera o saldo na hora do envio.**
-Todas aplicam a operação quando o grupo a entrega, na ordem de entrega.
+Cada réplica representa uma **agência de um banco replicado** com uma cópia
+completa de todas as contas (`BANK_ACCOUNTS=10`, saldo inicial de R\$ 1000,00 em
+centavos inteiros). Ao receber uma operação (`DEPOSIT`, `WITHDRAW`, `TRANSFER`
+ou `INTEREST`), a agência a envia por multicast a **todas** as agências
+(inclusive a si mesma) e **só altera seus saldos quando a camada de grupo
+entrega a operação**.
 
-A réplica é uma máquina de estados determinística ([`bank.py`](bank.py)).
-Partindo do mesmo estado e aplicando as mesmas operações na mesma ordem, duas
-réplicas chegam aos mesmos saldos. Se terminam com saldos diferentes, é porque
-aplicaram as operações em ordens diferentes.
+A máquina de estados ([`bank.py`](bank.py)) é totalmente determinística e sem
+ponto flutuante: partindo do mesmo estado inicial, duas réplicas terminam com
+saldos e `digest` (SHA-256) idênticos **se aplicarem a mesma sequência de
+operações na mesma ordem**. Como as operações não comutam:
 
-### Operações
+- **Depósito × Juros** (exemplo do livro-texto, Cap. 5): depósito de R\$ 100,00
+  antes de juros de 1% resulta em **R\$ 1111,00**; na ordem inversa,
+  **R\$ 1110,00**. Além disso, um `INTEREST` fora de ordem afeta todas as contas
+  ao mesmo tempo.
+- **Depósito × Saque/Transferência:** a ordem determina se o saldo é suficiente
+  ou se a operação é **rejeitada**, gerando divergência inclusive sobre quais
+  transações foram efetivadas.
 
-| Operação | Efeito | Exemplo no cliente |
-|---|---|---|
-| `DEPOSIT conta valor` | soma o valor ao saldo | `deposit 3 100` |
-| `WITHDRAW conta valor` | saque; **rejeitado** se o saldo não basta | `withdraw 3 50.25` |
-| `TRANSFER origem destino valor` | transferência; rejeitada se a origem não tem saldo | `transfer 1 4 300` |
-| `INTEREST taxa` | juros sobre **todas** as contas | `interest 1.5` |
-| `balance [conta]` | consulta **local**, sem multicast | `balance 3` |
+Detalhes completos da aplicação e dos experimentos de linha de base (FIFO) estão
+documentados em [`docs/parte2.md`](docs/parte2.md).
 
-Os valores são guardados em centavos (inteiros) e os juros em pontos-base
-(1% = 100), com divisão inteira. Com ponto flutuante, réplicas poderiam
-divergir por arredondamento, e não pela ordem. Toda rodada começa com 10
-contas de R$ 1000,00 (configurável).
+---
 
-### Por que a ordem é crítica
+## Mecanismo de coordenação: ordem total com relógios de Lamport
 
-As operações não comutam. O exemplo é o do livro-texto (Cap. 5, multicast com
-ordem total). A conta 3 tem R$ 1000,00; a agência 0 recebe um depósito de
-R$ 100,00 e, ao mesmo tempo, a agência 2 aplica juros de 1%:
+A solução implementada em [`TotalOrderDelivery`](groupComm.py) segue o algoritmo
+de **multicast totalmente ordenado com relógios lógicos de Lamport** (Cap. 5),
+adaptado para operar sobre o transporte UDP confiável (`ReliableChannel`) sem
+alterar a aplicação bancária.
 
-| Ordem de aplicação | Saldo final |
-|---|---:|
-| depósito, depois juros: (1000 + 100) × 1,01 | **R$ 1111,00** |
-| juros, depois depósito: 1000 × 1,01 + 100 | **R$ 1110,00** |
+### 1. Relógio lógico e ordenação global
 
-Saques e transferências também dependem da ordem. Com R$ 100,00 na conta, um
-depósito de R$ 50,00 seguido de um saque de R$ 120,00 aceita o saque; na ordem
-inversa, o saque é rejeitado. Uma réplica registra a operação como feita e a
-outra como recusada.
+Cada processo $P_i$ mantém um contador inteiro $L_i$ (inicializado em `0`) e
+segue as regras de Lamport:
 
-A Parte 1 garante que toda réplica recebe cada operação **exatamente uma vez**
-e que as operações de uma mesma agência são aplicadas **na ordem em que ela as
-enviou (FIFO)**. Isso não basta: FIFO não define como intercalar operações de
-agências diferentes. Com latência variável, cada réplica intercala de um jeito
-e os saldos divergem. Esta parte do trabalho mede essa divergência. A
-Parte 3 a elimina com ordem total.
+1. **Envio de `DATA`:** antes de enviar uma operação ao grupo, $P_i$ faz
+   $L_i \leftarrow L_i + 1$ e carimba o pacote com `ts` $= L_i$.
+2. **Recepção de `DATA` ou `ORDER_ACK`:** ao processar qualquer pacote carimbado
+   com timestamp $ts$, $P_i$ atualiza $L_i \leftarrow \max(L_i, ts) + 1$.
+3. **Emissão de `ORDER_ACK`:** ao processar um `DATA` $(src, seq, ts)$, $P_i$
+   insere a operação na **fila de prioridade (*hold-back queue*)** ordenada pela
+   chave `(ts, src, seq)`, incrementa novamente $L_i \leftarrow L_i + 1$ e faz
+   **multicast de um `ORDER_ACK`** para todos os membros do grupo (inclusive
+   para si mesmo), confirmando o recebimento de `(orig_src=src, orig_seq=seq)`.
+4. **Regra de entrega:** enquanto a operação no **topo** (menor chave
+   `(ts, src, seq)`) da fila de prioridade possuir `ORDER_ACK` de **todos** os
+   membros do grupo, ela é removida da fila e entregue à máquina de estados
+   `Bank`.
 
-## Arquitetura
+O desempate por `src` (ID estável atribuído pelo `GroupManager`) garante que
+duas operações concorrentes com o mesmo carimbo lógico `ts` sejam ordenadas da
+mesma maneira em todas as réplicas.
 
-### Processos
+### 2. Separação entre ACK de transporte e ACK lógico (`ORDER_ACK`)
 
-```mermaid
-flowchart LR
-    subgraph clientes
-        C1[bankClient]
-        C2[bankClient]
-    end
-    subgraph grupo[Grupo de réplicas: multicast UDP confiável + FIFO]
-        R0[Réplica 0<br/>agência]
-        R1[Réplica 1<br/>agência]
-        R2[Réplica 2<br/>agência]
-    end
-    GM[Group Manager<br/>membros e ids]
-    CO[Coordenador<br/>rodadas e auditoria]
+É fundamental distinguir os dois tipos de confirmação presentes no sistema:
 
-    C1 -- "gRPC SubmitCommand / Query" --> R0
-    C2 -- "gRPC" --> R2
-    R0 <-. "UDP: DATA/ACK" .-> R1
-    R1 <-. "UDP" .-> R2
-    R0 <-. "UDP" .-> R2
-    R0 & R1 & R2 -- "gRPC Register" --> GM
-    CO -- "gRPC ListPeers" --> GM
-    CO -- "gRPC Prepare / Start / Finish / Abort" --> R0 & R1 & R2
-    R0 & R1 & R2 -- "gRPC SubmitReport" --> CO
-```
+| Camada | Pacote | Destino | Função |
+|---|---|---|---|
+| Transporte (`reliableUDP.py`) | `ACK` | **Unicast** (volta só ao remetente) | Garantir entrega *exatamente uma vez* do datagrama UDP (retransmissão + descarte de duplicatas). |
+| Grupo (`groupComm.py`) | `ORDER_ACK` | **Multicast** (para todos os $N$ membros) | Informar a todo o grupo que $P_i$ já recebeu o `DATA` e avançou seu relógio para além de `ts`. |
 
-| Processo | Arquivo | Papel |
-|---|---|---|
-| Réplica (agência) | [`replica.py`](replica.py) | mantém os saldos; recebe operações de clientes e do gerador de carga; aplica as entregas do grupo |
-| Cliente | [`bankClient.py`](bankClient.py) | envia uma operação ou consulta a uma agência |
-| Coordenador | [`coordinator.py`](coordinator.py) | inicia as rodadas, recebe o estado final de cada réplica e compara |
-| Group Manager | [`GroupMngr.py`](GroupMngr.py) | cadastro das réplicas e atribuição dos ids das agências |
+O `ORDER_ACK` trafega **sobre** o `ReliableChannel` como um pacote confiável
+(portanto também recebe `ACK` unicast de transporte e é retransmitido em caso de
+perda).
 
-### Camadas dentro de uma réplica
+### 3. Por que uma fila FIFO unificada (`fseq`) é indispensável
 
-```mermaid
-flowchart TB
-    A["Aplicação — bank.py<br/>Bank.apply(cmd): saldos, aceitação/rejeição"]
-    G["Grupo — groupComm.py<br/>GroupChannel: handshake, fim da rodada<br/>DeliveryPolicy: FifoDelivery (fila de espera por remetente)"]
-    T["Transporte — reliableUDP.py<br/>ReliableChannel: ACK, retransmissão com backoff,<br/>descarte de duplicatas, atraso emulado"]
-    S[(socket UDP)]
-    A -- "multicast(body)" --> G
-    G -- "deliver(src, seq, body)" --> A
-    G --> T --> S
-```
+O algoritmo clássico de Lamport assume que **mensagens de um mesmo remetente
+chegam na ordem em que foram enviadas** (canais confiáveis e FIFO). Contudo,
+`ReliableChannel` garante entrega *exatamente uma vez*, **não** entrega em ordem
+FIFO: sob perda (`UDP_LOSS_RATE > 0`) ou jitter (`UDP_JITTER_MS > 0`), um
+datagrama mais novo pode ultrapassar um datagrama anterior retransmitido ou mais
+atrasado.
 
-Cada camada só conhece a de baixo. O transporte não interpreta o conteúdo
-(`body`). O grupo não sabe que as mensagens são operações bancárias. A
-aplicação não sabe como a ordem foi decidida. A ordem de entrega é decidida
-num único ponto, a `DeliveryPolicy`. Na Parte 3, a ordem total entra como uma
-nova política (`TotalOrderDelivery`), sem mudar o transporte nem o banco.
-
-### Arquivos
-
-| Arquivo | Conteúdo |
-|---|---|
-| `bank.py` | máquina de estados do banco: validação, aplicação, digest |
-| `workload.py` | gerador de operações aleatórias com semente |
-| `groupComm.py` | `GroupChannel`, `DeliveryPolicy`, `FifoDelivery` |
-| `reliableUDP.py` | multicast UDP confiável (Parte 1b) + campo `body` + atraso emulado |
-| `replica.py` | réplica: servidor gRPC `Peer`, rodada, ligação grupo ↔ banco |
-| `coordinator.py` | servidor gRPC `Coordinator`, rodadas, análise de consistência |
-| `bankClient.py` | cliente de linha de comando |
-| `GroupMngr.py` | servidor gRPC `GroupManager` |
-| `rpcClient.py` | canais gRPC, conversão de comandos, mensagens de erro |
-| `constMP.py` | configuração por variáveis de ambiente |
-| `protos/mpcomm.proto` | contrato gRPC; `mpcomm_pb2*.py` são gerados por `gen_proto.sh` |
-| `run_local.sh` | rodadas automáticas locais com um comando |
-| `aws/run_replica.sh` | sobe uma réplica numa instância EC2 |
-| `aws/lab.sh` | automação do laboratório AWS: SSH, deploy, rodadas e coleta dos resultados |
-| `aws/parse_results.py` | gera as tabelas em Markdown a partir da saída do coordenador |
-| `Makefile` | atalhos para os fluxos local (`make test`, `make local`) e AWS (`make aws-*`) |
-| `.env.example` | modelo de configuração do laboratório AWS (copiar para `.env`) |
-| `test_mpcomm.py` | testes automáticos (`python3 -m unittest -v`) |
-
-## Protocolo
-
-### Multicast entre réplicas (UDP)
-
-O formato é o da Parte 1b, com o campo `body` no `DATA`:
-
-```json
-{"t": "DATA", "exp": 4, "src": 1, "seq": 7, "dst": 2,
- "body": {"op": "TRANSFER", "account": 1, "target": 4, "amount": 30000}}
-{"t": "ACK",  "exp": 4, "src": 2, "seq": 7, "dst": 2, "ack_t": "DATA"}
-```
-
-O par `(src, seq)` identifica a operação: agência de origem e número de
-sequência dentro da rodada. `READY` (handshake) e `STOP` (fim dos envios, com a
-quantidade de operações enviadas) não mudam. A confiabilidade (ACK,
-retransmissão com backoff exponencial, descarte de duplicatas) e a fila FIFO
-estão descritas na [documentação da Parte 1](docs/parte1.md#tratamento-de-perda-de-mensagens-parte-1b).
-
-### Serviços gRPC
-
-| Serviço | Métodos | Clientes |
-|---|---|---|
-| `GroupManager` | `Register` (devolve o id), `ListPeers`, `Unregister`, `Stop` | réplicas, coordenador, cliente |
-| `Peer` | `PrepareExperiment`, `StartExperiment`, `FinishExperiment`, `AbortExperiment`, `Stop` | coordenador |
-| `Peer` | `SubmitCommand`, `Query` | cliente |
-| `Coordinator` | `SubmitReport` (saldos, digest, operações na ordem aplicada, contadores UDP) | réplicas |
-
-`SubmitCommand` só responde depois que a **própria agência** aplica a
-operação. A resposta informa se ela foi aceita e o saldo resultante naquela
-réplica. Outra agência pode ter aplicado a mesma operação em outro momento,
-com outro resultado.
-
-## Fluxo de uma rodada
-
-Uma rodada começa sempre do mesmo estado inicial. Há dois modos:
-
-- **automático** (`N` no prompt do coordenador): cada agência gera `N`
-  operações aleatórias, geradas a partir da semente da rodada e do id da
-  agência (`WORKLOAD_SEED` fixa a semente entre execuções);
-- **interativo** (`i`): as agências aceitam operações do `bankClient` até o
-  operador fechar a rodada no coordenador.
+Sem uma camada FIFO unificada abrangendo **`DATA` e `ORDER_ACK`** de cada
+remetente, ocorreria a seguinte violação de ordem total:
 
 ```mermaid
 sequenceDiagram
-    participant CO as Coordenador
-    participant GM as Group Manager
-    participant R as Réplicas (todas)
-    participant CL as bankClient
-    CO->>GM: ListPeers
-    CO->>R: PrepareExperiment(rodada, n_ops, seed, interactive) [em paralelo]
-    Note over R: estado inicial, socket UDP, GroupChannel
-    CO->>R: StartExperiment [em paralelo]
-    R-->>R: READY (multicast) até todos prontos
-    alt automático
-        R-->>R: DATA(operação) x n_ops (multicast)
-    else interativo
-        CL->>R: SubmitCommand(op)
-        R-->>R: DATA(op) (multicast)
-        R->>CL: resultado após aplicar localmente
-        CO->>R: FinishExperiment (operador pressiona Enter)
-    end
-    R-->>R: STOP(qtd enviada) (multicast)
-    Note over R: aplica cada DATA na ordem FIFO de entrega
-    R->>CO: SubmitReport(saldos, digest, ordem aplicada)
-    Note over CO: compara estados e ordens
+    participant P0 as Agência 0
+    participant P1 as Agência 1
+    participant P2 as Agência 2
+
+    P0--xP2: DATA m0 (ts=1, fseq=0) [atrasado / perdido]
+    P1->>P0: DATA m1 (ts=2, fseq=0)
+    P1->>P2: DATA m1 (ts=2, fseq=0)
+    Note over P0: L0 = max(1,2)+1 = 3
+    P0->>P2: ORDER_ACK(m1) (ts=4, fseq=1)
+    Note over P2: Buffer FIFO de P0 espera fseq=0!<br/>Retém ORDER_ACK(m1) (fseq=1).<br/>m1 NÃO é entregue antes de m0.
+    P0->>P2: DATA m0 (ts=1, fseq=0) [retransmissão chega]
+    Note over P2: Processa fseq=0 (m0 entra na frente de m1 no heap),<br/>depois libera fseq=1 (ORDER_ACK de m1).
+    Note over P2: Entrega garantida: m0 (ts=1), depois m1 (ts=2)!
 ```
 
-O coordenador confere três coisas no relatório:
+Por isso, `TotalOrderDelivery` atribui a cada pacote enviado por $P_i$ (seja
+`DATA` ou `ORDER_ACK`) uma sequência monotônica unificada `fseq = 0, 1, 2, ...`
+alocada atomicamente sob o mesmo lock do relógio lógico. No receptor, cada
+remetente possui um buffer FIFO indexado por `fseq`: um `ORDER_ACK` posterior de
+$P_j$ só é processado depois que **todos** os `DATA` e `ORDER_ACK` anteriores de
+$P_j$ já foram processados e enfileirados.
 
-1. **Entrega** (garantias da Parte 1): cada réplica aplicou cada operação
-   exatamente uma vez, sem violar FIFO.
-2. **Estado:** as réplicas têm o mesmo digest (sha256 dos saldos)? Se não,
-   quais contas diferem e com quais saldos.
-3. **Ordem:** comparando com a réplica de menor id: em que posição as
-   sequências começam a diferir, quantos pares de operações foram aplicados em
-   ordem invertida e quantas operações foram aceitas numa réplica e rejeitadas
-   na outra.
+> **Prova resumida de corretude:** quando uma operação $m = (ts_m, src_m)$ está
+> no topo da fila de prioridade de $P_i$ e possui `ORDER_ACK` de **todos** os
+> membros $P_j \in G$, então, para cada $P_j$:
+> - todo `DATA` enviado por $P_j$ *antes* do seu `ORDER_ACK(m)` já foi entregue
+>   pelo canal FIFO unificado (`fseq`) e já está na fila de prioridade de $P_i$;
+> - todo `DATA` enviado por $P_j$ *depois* do seu `ORDER_ACK(m)` tem carimbo
+>   $ts > ts_{\text{ack}} > ts_m$, logo ficará *atrás* de $m$ na fila.
+>
+> Portanto, nenhuma mensagem com chave menor que $(ts_m, src_m)$ poderá chegar
+> no futuro. Como $m$ já é o mínimo da fila, todas as réplicas entregam o mesmo
+> elemento no topo e, por indução, a mesma sequência global.
 
-## Melhorias no código-base
+### 4. Fluxo completo de uma operação em ordem total
 
-| # | Antes (Parte 1) | Depois (Parte 2) |
+```mermaid
+sequenceDiagram
+    participant C as Cliente / Workload
+    participant R0 as Réplica 0 (origem)
+    participant R1 as Réplica 1
+    participant R2 as Réplica 2
+
+    C->>R0: DEPOSIT acc 3 100.00
+    Note over R0: L0 += 1 (ts=1), fseq=0
+    R0->>R0: DATA(0,0, ts=1, fseq=0)
+    R0->>R1: DATA(0,0, ts=1, fseq=0)
+    R0->>R2: DATA(0,0, ts=1, fseq=0)
+
+    Note over R0,R2: Cada réplica recebe DATA via buffer fseq,<br/>atualiza Li = max(Li, ts)+1, enfileira no heap<br/>e incrementa Li += 1 para emitir ORDER_ACK
+
+    R0-->>R1: ORDER_ACK(0,0) [multicast a todos]
+    R0-->>R2: ORDER_ACK(0,0)
+    R1-->>R0: ORDER_ACK(0,0) [multicast a todos]
+    R1-->>R2: ORDER_ACK(0,0)
+    R2-->>R0: ORDER_ACK(0,0) [multicast a todos]
+    R2-->>R1: ORDER_ACK(0,0)
+
+    Note over R0,R2: Topo do heap (ts=1, src=0) confirmado por {0,1,2}:<br/>todas aplicam Bank.apply(DEPOSIT) na mesma posição!
+    R0->>C: CommandReply (accepted, balance)
+```
+
+---
+
+## Arquitetura e evoluções da Parte 2 para a Parte 3
+
+### Camadas internas de uma réplica
+
+A separação em camadas introduzida na Parte 2 permitiu inserir a ordenação total
+como uma nova `DeliveryPolicy`, sem modificar uma única linha da máquina de
+estados [`bank.py`](bank.py), do gerador [`workload.py`](workload.py) ou do
+[`GroupMngr.py`](GroupMngr.py):
+
+```mermaid
+flowchart TB
+    A["Aplicação — bank.py / replica.py<br/>Bank.apply(cmd): máquina de estados determinística"]
+    G["Grupo — groupComm.py<br/>GroupChannel: READY, STOP, lock de envio/recepção"]
+    P1["TotalOrderDelivery (padrão — Parte 3)<br/>Relógio de Lamport + buffer FIFO (fseq)<br/>+ heap (ts, src, seq) + multicast ORDER_ACK"]
+    P2["FifoDelivery (baseline — Parte 2)<br/>Hold-back queue FIFO por remetente"]
+    T["Transporte — reliableUDP.py<br/>ReliableChannel: DATA, READY, STOP, ORDER_ACK<br/>ACK unicast, backoff exponencial, duplicatas, _DelayLine"]
+    S[(socket UDP único)]
+
+    A -- "multicast(body)" --> G
+    G -- "deliver(src, seq, body)" --> A
+    G --> P1
+    G -. "DELIVERY_ORDER=fifo" .-> P2
+    P1 --> T
+    P2 --> T
+    T --> S
+```
+
+### Principais alterações da Parte 2 para a Parte 3
+
+| Módulo | Evolução realizada na Parte 3 |
+|---|---|
+| [`reliableUDP.py`](reliableUDP.py) | Novo tipo confiável `ORDER_ACK` em `RELIABLE_TYPES`; validação rigorosa de `ts`, `fseq`, `orig_src`, `orig_seq` em `decode()`; suporte a cabeçalhos extras (`extra`) em `multicast()`; novo contador `order_acks_sent` em `ChannelStats`. |
+| [`groupComm.py`](groupComm.py) | Extensão de `DeliveryPolicy` (`on_send` e `on_packet` retornando `(ready, outgoing)`); implementação pura e testável de `TotalOrderDelivery` (Lamport + FIFO unificado `fseq` + min-heap + métricas `clock`, `max_queue_size`, `fifo_held_count`); fábrica `make_policy("total"\|"fifo")`; sincronização sob `_send_lock` sem inversão de locks com `Round._state_lock`. |
+| [`protos/mpcomm.proto`](protos/mpcomm.proto) | Adição de `PeerStats.order_acks_sent` e `StateReport.delivery_order`, com stubs `mpcomm_pb2*.py` regenerados via `gen_proto.sh`. |
+| [`constMP.py`](constMP.py) e [`replica.py`](replica.py) | Variável `DELIVERY_ORDER` (`total` por padrão; `fifo` para comparação A/B com a Parte 2); registro da política, `final_clock`, `max_queue_size` e `fifo_held` no log e nos JSONs `replica<ID>_round<R>.json`. |
+| [`coordinator.py`](coordinator.py) | Exibição da política ativa (`Delivery policy: ...`); execução **incondicional** de `compare_orders()` mesmo quando os digests coincidem (permitindo detectar inversões mascaradas por operações comutativas); exibição de `order_acks_sent` nos totais UDP. |
+| [`rpcClient.py`](rpcClient.py) | Opção `("grpc.enable_http_proxy", 0)` nos canais gRPC para impedir que variáveis de proxy HTTP do sistema interceptem conexões locais ou entre EC2. |
+| [`aws/lab.sh`](aws/lab.sh), [`aws/parse_results.py`](aws/parse_results.py), [`.env.example`](.env.example) | Suporte completo a `DELIVERY_ORDER` (inclusive sobrescrita por linha de comando `DELIVERY_ORDER=fifo make aws-all`), atualização de `AWS_REMOTE_DIR` para `~/trabalho-final-sd-parte3` e coluna `DATA / ORDER_ACK` na geração automática de tabelas Markdown. |
+| [`test_mpcomm.py`](test_mpcomm.py) | Ampliação de **32 para 42 testes**, cobrindo validação de `ORDER_ACK`, regras do relógio de Lamport, desempate por ID, regressão de reordenação `ORDER_ACK` antes de `DATA` e integração com 3 réplicas + `Bank` sob atraso, jitter e 30% de perda. |
+
+---
+
+## Protocolo
+
+### Pacotes UDP ([`reliableUDP.py`](reliableUDP.py))
+
+```json
+{"t": "DATA",      "exp": 4, "src": 1, "seq": 7,  "dst": 2, "ts": 15, "fseq": 21,
+ "body": {"op": "TRANSFER", "account": 1, "target": 4, "amount": 30000}}
+{"t": "ORDER_ACK", "exp": 4, "src": 2, "seq": 14, "dst": 0, "ts": 17, "fseq": 19,
+ "orig_src": 1, "orig_seq": 7}
+{"t": "ACK",       "exp": 4, "src": 0, "seq": 14, "dst": 0, "ack_t": "ORDER_ACK"}
+```
+
+- Quando `DELIVERY_ORDER=fifo`, os campos `ts` e `fseq` são omitidos de `DATA` e
+  nenhum `ORDER_ACK` é emitido, mantendo compatibilidade total com a Parte 2.
+- Em `ORDER_ACK`, o campo `seq` é um contador monotônico exclusivo por
+  `(src, ORDER_ACK)`, evitando colisões nas tabelas `_pending` e `_seen` do
+  `ReliableChannel`. O par `(orig_src, orig_seq)` identifica qual `DATA` está
+  sendo confirmado.
+- No término da rodada (`STOP`), `GroupChannel._check_complete()` aguarda todos
+  os `STOP`s e a entrega final de todos os `DATA`s anunciados; em seguida,
+  `wait_until_acked()` garante que todos os `DATA`, `STOP` **e `ORDER_ACK`**
+  enviados pela réplica tenham recebido ACK de transporte antes de iniciar o
+  período de *linger* de 2 s.
+
+### Serviços gRPC ([`protos/mpcomm.proto`](protos/mpcomm.proto))
+
+| Serviço | Métodos | Alteração na Parte 3 |
 |---|---|---|
-| M1 | `MessageHandler` misturava recepção, handshake, FIFO, fim da rodada e log; trocar a ordenação exigiria reescrevê-lo | Camadas separadas: `GroupChannel` (grupo) e `DeliveryPolicy` (ordem). A FIFO virou `FifoDelivery`, substituível pela ordem total na Parte 3 |
-| M2 | O pacote `DATA` só tinha o número de sequência | Campo `body` (objeto JSON) validado em `decode`; o transporte não interpreta o conteúdo |
-| M3 | O id do peer era a posição na lista que o coordenador montava; mudava se a lista mudasse | O Group Manager atribui um id estável no `Register`; o mesmo endereço recebe o mesmo id ao voltar |
-| M4 | `Prepare`/`Start` eram chamados um peer por vez; entre regiões, o último começava alguns RTTs depois | Chamadas do coordenador em paralelo, com os erros agregados |
-| M5 | Um `print` por mensagem | `logging` com `LOG_LEVEL`: INFO mostra cada operação aplicada; DEBUG mostra handshakes e mensagens retidas |
-| M6 | Divergência de ordem só aparecia na AWS ou com perda simulada | Atraso emulado por datagrama (`UDP_DELAY_MS` + `UDP_JITTER_MS`), com prazo do ACK ajustado automaticamente |
-| M7 | Métrica posicional: uma mensagem adiantada deslocava todas as posições seguintes | Digest do estado, contas divergentes, primeira posição diferente, pares invertidos (Kendall tau, O(n log n)), divergência de aceitação |
-| M8 | `PrepareExperiment` com `n_messages = 0` significava "encerrar" | RPC `Stop` explícita; nomes dos processos de acordo com o papel (`replica.py`, `coordinator.py`) |
+| `GroupManager` | `Register`, `ListPeers`, `Unregister`, `Stop` | inalterado |
+| `Peer` | `PrepareExperiment`, `StartExperiment`, `FinishExperiment`, `AbortExperiment`, `SubmitCommand`, `Query`, `Stop` | `SubmitCommand` agora responde após a entrega em ordem total na própria réplica |
+| `Coordinator` | `SubmitReport` | `StateReport` passa a incluir `delivery_order` e `PeerStats.order_acks_sent` |
 
-Também foram mantidos os mecanismos de falha da Parte 1: deadlines em toda
-chamada gRPC, abort da rodada por timeout, descarte de rodadas antigas pelo
-`experiment_id` e linger de 2 s respondendo ACKs ao fim da rodada.
+---
 
-## Execução
+## Execução e configuração
 
-### Requisitos
+### Requisitos e ambiente virtual
 
 - Python 3.10 ou superior;
-- dependências em `requirements.txt` (`grpcio`, `protobuf` e, para regenerar
-  os stubs, `grpcio-tools`).
+- dependências em [`requirements.txt`](requirements.txt) (`grpcio`, `protobuf` e `grpcio-tools`).
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
+make venv          # cria .venv e instala as dependências
+make test          # executa os 42 testes unitários e de integração
 ```
 
-Depois de alterar `protos/mpcomm.proto`, rode `sh gen_proto.sh` com o ambiente
-virtual ativado.
+### Rodadas automáticas locais e comparação A/B (`total` × `fifo`)
 
-O [`Makefile`](Makefile) automatiza tanto a execução local quanto o laboratório
-na AWS (veja todos os alvos em [Makefile](#makefile) ou rode `make help`):
+Por padrão, `DELIVERY_ORDER` é **`total`** (ordem total com Lamport). Para
+comparar diretamente com a linha de base da Parte 2 usando a mesma carga
+(`WORKLOAD_SEED=7`):
 
 ```bash
-make venv                          # cria .venv e instala as dependências
-make test                          # roda os testes automáticos
-make local PEERS=5 OPS=50 ROUNDS=3 # o mesmo que ./run_local.sh 5 50 3
+# Ordem total (padrão da Parte 3) sob latência variável
+WORKLOAD_SEED=7 UDP_DELAY_MS=40 UDP_JITTER_MS=60 ./run_local.sh 3 30 3
+
+# Baseline FIFO (Parte 2) sob as mesmas condições
+WORKLOAD_SEED=7 DELIVERY_ORDER=fifo UDP_DELAY_MS=40 UDP_JITTER_MS=60 ./run_local.sh 3 30 3
+
+# Ordem total sob 20% de perda de pacotes
+WORKLOAD_SEED=7 UDP_LOSS_RATE=0.2 ./run_local.sh 3 30 1
+
+# Escala com 6 réplicas e atraso emulado
+WORKLOAD_SEED=7 UDP_DELAY_MS=40 UDP_JITTER_MS=60 ./run_local.sh 6 30 1
 ```
 
-### Rodadas automáticas com um comando
+### Rodada interativa (exemplo clássico Depósito × Juros)
 
-```bash
-./run_local.sh                                    # 3 réplicas, 20 operações, 1 rodada
-./run_local.sh 5 50 3                             # 5 réplicas, 50 operações, 3 rodadas
-UDP_DELAY_MS=40 UDP_JITTER_MS=60 ./run_local.sh 3 30   # latência variável
-UDP_LOSS_RATE=0.2 ./run_local.sh 3 30             # 20% de perda simulada
-WORKLOAD_SEED=7 ./run_local.sh 3 30 3             # mesma carga nas 3 rodadas
-```
-
-A saída de cada processo e os arquivos `replica<ID>_round<R>.json` (operações
-na ordem aplicada e saldos finais) ficam num diretório temporário, informado no
-fim.
-
-### Rodada interativa (demonstração)
-
-Em terminais separados, com o ambiente virtual ativado:
+Em terminais separados (com `.venv` ativado):
 
 ```bash
 python3 GroupMngr.py
@@ -299,316 +299,229 @@ UDP_DELAY_MS=40 UDP_JITTER_MS=60 PEER_UDP_PORT=6791 PEER_RPC_PORT=5702 python3 r
 python3 coordinator.py        # digite i
 ```
 
-Com a rodada aberta, num outro terminal:
+Em outro terminal, dispare as operações concorrentes na conta 3:
 
 ```bash
-python3 bankClient.py branches
 python3 bankClient.py --branch 0 deposit 3 100 & python3 bankClient.py --branch 2 interest 1 & wait
-python3 bankClient.py --branch 1 withdraw 3 50,25
 for b in 0 1 2; do python3 bankClient.py --branch $b balance 3; done
 ```
 
-Pressione Enter no coordenador para fechar a rodada e ver a comparação. Depois
-do fechamento, `balance` continua mostrando o estado final de cada réplica.
+Diferente da Parte 2 (em que duas agências ficavam com R\$ 1110,00 e uma com
+R\$ 1111,00), com `DELIVERY_ORDER=total` todas as três agências aplicam as duas
+operações na mesma ordem e convergem para o **mesmo saldo e mesmo digest**.
 
-Saída de uma execução (os dois primeiros comandos enviados juntos):
+### Execução na AWS (duas regiões: `us-east-1` × `us-west-2`)
 
-```
-Operation (2,0) accepted at branch 2: total 10201.00
-Operation (0,0) accepted at branch 0: balance 1110.00
-...
-Branch 0, round 1 (current state, 4 operations applied, digest e7361c816cd3197a)
-  account  3:      1059.75
-Branch 1, round 1 (current state, 4 operations applied, digest e7361c816cd3197a)
-  account  3:      1059.75
-Branch 2, round 1 (current state, 4 operations applied, digest 9b55f04636092d9f)
-  account  3:      1060.75
-```
-
-As agências 0 e 1 aplicaram os juros antes do depósito; a agência 2, depois.
-No coordenador:
-
-```
-Replica states: DIVERGENT (2 distinct states among 3 replicas)
-  digest e7361c816cd3197a: branches [0, 1]
-  digest 9b55f04636092d9f: branches [2]
-Divergent accounts: 1 of 10
-  acc      branch 0      branch 1      branch 2
-    3       1059.75       1059.75       1060.75
-Application order compared with branch 0:
-  branch 1: same order
-  branch 2: first difference at position 0; 1 of 6 pairs inverted (16.7%); ...
-    position 0: branch 0 applied (2, 0) INTEREST 1%; branch 2 applied (0, 0) DEPOSIT acc 3 100.00
-```
-
-### AWS (duas regiões)
-
-A topologia é a mesma da Parte 1: réplicas em `us-east-1` e `us-west-2`, um
-processo por instância, e Group Manager + coordenador numa instância separada.
-Os Security Groups liberam TCP 5678–5680, UDP 6789 (ou a porta configurada nas
-réplicas) e SSH (TCP 22) a partir da máquina de controle.
-
-#### Fluxo automatizado (`.env` + `Makefile`)
-
-Todo o ciclo na AWS (deploy, setup de `.venv`, inicialização, rodadas e coleta
-de resultados) é automatizado por [`aws/lab.sh`](aws/lab.sh) via
-[`Makefile`](Makefile), lendo IPs, chaves e parâmetros do arquivo `.env`:
+O fluxo automatizado via [`Makefile`](Makefile) e [`aws/lab.sh`](aws/lab.sh) foi
+atualizado para a Parte 3 (configuração em [`.env.example`](.env.example)):
 
 ```bash
-# 1. Crie e preencha o .env com os IPs das EC2 e caminhos das chaves .pem
-cp .env.example .env
-chmod 400 ~/.ssh/sua-chave-us-east-1.pem ~/.ssh/sua-chave-us-west-2.pem
+cp .env.example .env       # preencha IPs das EC2 e caminhos das chaves .pem
+make aws-check             # valida SSH e mede RTT intra e inter-região
+make aws-setup             # deploy + .venv + dependências nas EC2
+make aws-all               # deploy -> start -> run -> collect -> stop (DELIVERY_ORDER=total)
 
-# 2. Verifique o SSH em todas as instâncias e meça o RTT entre regiões
-make aws-check
-
-# 3. Primeira vez: envia o código (rsync), cria .venv e instala requirements.txt
-make aws-setup
-
-# 4. Fluxo completo: deploy -> start -> run -> collect -> stop
-make aws-all
+# Para repetir a linha de base FIFO na mesma infraestrutura e seed:
+DELIVERY_ORDER=fifo RUN_ID=aws-fifo make aws-all
 ```
 
-Também é possível rodar as etapas separadamente (`make aws-start`,
-`make aws-status`, `make aws-run`, `make aws-collect`, `make aws-stop`) ou
-abrir uma rodada interativa na AWS (`make aws-interactive` num terminal e
-`make aws-client ARGS="--branch 0 deposit 3 100"` em outro). Ao final de
-`aws-collect`, os logs, JSONs das réplicas, `metadata.txt` e a tabela resumo
-`summary.md` (gerada por [`aws/parse_results.py`](aws/parse_results.py)) são
-salvos em `results/<timestamp>/`.
+### Variáveis de configuração adicionadas/atualizadas
 
-#### Execução manual
-
-Se preferir operar diretamente nas instâncias via SSH, sem `.env`:
-
-```bash
-# instância do servidor
-python3 GroupMngr.py
-python3 coordinator.py
-# cada instância de réplica
-./aws/run_replica.sh <ip-publico-do-servidor>
-# cliente (de qualquer máquina com acesso)
-GROUPMNGR_ADDR=<ip-publico-do-servidor> python3 bankClient.py --branch 0 deposit 3 100
-```
-
-Entre regiões, use `UDP_RETRANSMIT_TIMEOUT=0.3` nas réplicas. Na AWS não é
-preciso atraso emulado: a latência é a da rede.
-
-### Makefile
-
-O [`Makefile`](Makefile) centraliza os atalhos locais e os comandos do
-laboratório AWS (`make help` exibe a lista resumida):
-
-| Alvo | Categoria | O que faz |
-|---|---|---|
-| `make help` | Local | lista os alvos disponíveis e os valores padrão |
-| `make venv` | Local | cria `.venv` e instala `requirements.txt` |
-| `make test` | Local | executa a suíte de testes (`$(PYTHON) -m unittest -v`) |
-| `make local` | Local | executa `./run_local.sh $(PEERS) $(OPS) $(ROUNDS)` |
-| `make aws-check` | AWS | testa SSH e estado do `.venv` em todas as EC2 e mede RTT (TCP porta 22, 5 amostras) a partir do servidor |
-| `make aws-deploy` | AWS | sincroniza o código para todas as EC2 com `rsync --delete` (exclui `.git`, `.venv`, `.env`, `results`, `*.pem`, logs e JSONs) |
-| `make aws-setup` | AWS | executa `aws-deploy` e cria `.venv` + instala `requirements.txt` em paralelo em todas as EC2 (instala `python3-venv` via `apt-get` se necessário) |
-| `make aws-start` | AWS | encerra processos antigos, limpa logs/JSONs remotos, sobe o Group Manager e inicia as réplicas (`us-east-1` antes de `us-west-2`, para que `us-east-1` fique com os menores IDs), aguardando todas se registrarem |
-| `make aws-status` | AWS | lista as agências registradas no Group Manager (`bankClient.py branches`) |
-| `make aws-run` | AWS | executa `coordinator.py` no servidor com a sequência de rodadas em `AWS_ROUNDS`, exibindo a saída ao vivo e salvando `coordinator.out` |
-| `make aws-collect` | AWS | baixa `coordinator.out`, `groupmngr.out`, `branches.txt`, `replica.out` e `replica*_round*.json` para `results/<timestamp>/`, grava `metadata.txt` (sem chaves) e gera `summary.md` |
-| `make aws-summary` | AWS | gera a tabela Markdown do último `coordinator.out` coletado (ou do caminho informado em `FILE=...`) |
-| `make aws-all` | AWS | fluxo completo: `deploy` → `start` → `run` → `collect` → `stop` |
-| `make aws-interactive` | AWS | abre `coordinator.py` em modo interativo no servidor via SSH (com TTY) |
-| `make aws-client` | AWS | executa `bankClient.py` no servidor com os argumentos passados em `ARGS="..."` |
-| `make aws-logs` | AWS | mostra as últimas 25 linhas de `groupmngr.out` e de `replica.out` de cada instância |
-| `make aws-stop` | AWS | encerra `GroupMngr.py`, `coordinator.py` e `replica.py` em todas as EC2 |
-
-Variáveis aceitas diretamente na chamada do `make`:
-
-| Variável | Padrão | Usada por | Finalidade |
-|---|---|---|---|
-| `PYTHON` | `.venv/bin/python` (ou `python3`) | `test` | interpretador Python usado nos testes |
-| `PEERS` | `3` | `local` | número de réplicas locais |
-| `OPS` | `20` | `local` | operações por agência em cada rodada local |
-| `ROUNDS` | `1` | `local` | número de rodadas locais |
-| `ARGS` | *(vazio)* | `aws-client` | argumentos repassados a `bankClient.py` |
-| `FILE` | *(vazio)* | `aws-summary` | caminho de um `coordinator.out` específico |
-
-Exemplos:
-
-```bash
-make local PEERS=5 OPS=50 ROUNDS=3
-make aws-client ARGS="branches"
-make aws-client ARGS="--branch 0 deposit 3 100"
-make aws-summary FILE=results/20261205-145000/coordinator.out
-AWS_ROUNDS="30 30 30" WORKLOAD_SEED=42 make aws-run
-```
-
-## Configuração
-
-### Variáveis de execução (`constMP.py`)
-
-Todos os valores de [`constMP.py`](constMP.py) podem ser sobrescritos por
-variáveis de ambiente. As da Parte 1 (endereços, portas, timeouts, perda
-simulada) estão na [documentação da Parte 1](docs/parte1.md#configuração). Novas
-nesta parte:
+Além de todas as variáveis documentadas nas [Parte 1](docs/parte1.md#configuração)
+e [Parte 2](docs/parte2.md#configuração):
 
 | Variável | Padrão | Lida por | Finalidade |
-|---|---:|---|---|
-| `UDP_DELAY_MS` | `0` | réplica | atraso fixo de cada datagrama enviado |
-| `UDP_JITTER_MS` | `0` | réplica | atraso adicional aleatório (0 a este valor) por datagrama |
-| `BANK_ACCOUNTS` | `10` | réplica, cliente | número de contas |
-| `BANK_INITIAL_CENTS` | `100000` | réplica | saldo inicial de cada conta (R$ 1000,00) |
-| `WORKLOAD_SEED` | aleatória | coordenador | semente da carga das rodadas automáticas |
-| `LOG_LEVEL` | `INFO` | todos | `DEBUG`, `INFO` ou `WARNING` |
-| `PEER_SEND_MIN_MS` / `PEER_SEND_MAX_MS` | `10` / `100` | réplica | pausa entre operações geradas |
-
-`BANK_ACCOUNTS` e `BANK_INITIAL_CENTS` precisam ser iguais em todas as réplicas.
-
-### Arquivo `.env` (laboratório AWS)
-
-Os alvos `make aws-*` carregam a configuração de `.env` na raiz do repositório,
-criado a partir do modelo [`.env.example`](.env.example):
-
-```bash
-cp .env.example .env
-```
-
-O arquivo `.env` (assim como `*.pem` e `results/`) está listado no
-[`.gitignore`](.gitignore) para não ser commitado e também é ignorado pelo
-`rsync` do `make aws-deploy`.
-
-#### Variáveis de infraestrutura e automação
-
-| Variável | Padrão | Obrigatória | Finalidade |
 |---|---|---|---|
-| `AWS_SSH_USER` | `ubuntu` | não | usuário SSH das EC2 (`ubuntu` no Ubuntu, `ec2-user` no Amazon Linux) |
-| `AWS_REMOTE_DIR` | `trabalho-final-sd-parte2` | não | diretório remoto do projeto nas EC2 (relativo ao `$HOME` remoto ou caminho absoluto) |
-| `AWS_US_EAST_1_SSH_KEY` | — | se houver host em `us-east-1` | caminho local da chave `.pem` de `us-east-1` (aceita `~`; use `chmod 400`) |
-| `AWS_US_WEST_2_SSH_KEY` | — | se houver host em `us-west-2` | caminho local da chave `.pem` de `us-west-2` (pode ser a mesma chave) |
-| `AWS_SERVER_REGION` | `us-east-1` | não | região da EC2 do servidor (`us-east-1` ou `us-west-2`); escolhe a chave padrão do servidor |
-| `AWS_SERVER_IP` | — | **sim** | IP público da EC2 que roda Group Manager e coordenador |
-| `AWS_SERVER_SSH_KEY` | chave da `AWS_SERVER_REGION` | não | chave `.pem` dedicada para a EC2 do servidor, caso difira da chave da região |
-| `AWS_US_EAST_1_REPLICA_IPS` | — | ao menos 1 réplica (east ou west) | IPs públicos das réplicas em `us-east-1`, separados por espaço (registradas primeiro) |
-| `AWS_US_WEST_2_REPLICA_IPS` | — | ao menos 1 réplica (east ou west) | IPs públicos das réplicas em `us-west-2`, separados por espaço (registradas em seguida) |
-| `AWS_ROUNDS` | `"5 10 30 50"` | não | quantidade de operações por agência em cada rodada de `make aws-run` / `make aws-all` |
-| `RESULTS_DIR` | `results` | não | diretório local onde `make aws-collect` salva logs, JSONs, `metadata.txt` e `summary.md` |
+| `DELIVERY_ORDER` | `total` | réplica, `aws/lab.sh` | `total` (Lamport, Parte 3) ou `fifo` (baseline, Parte 2) |
+| `AWS_REMOTE_DIR` | `~/trabalho-final-sd-parte3` | `aws/lab.sh` | diretório remoto nas EC2 |
 
-#### Parâmetros de execução repassados pelo `.env`
+---
 
-O `.env` também aceita os parâmetros de rede, timeout e banco de `constMP.py` —
-`WORKLOAD_SEED` (padrão `7` no `.env.example`), `UDP_RETRANSMIT_TIMEOUT` (`0.3`),
-`UDP_LOSS_RATE` (`0.0`), `PEER_SEND_MIN_MS` (`10`), `PEER_SEND_MAX_MS` (`100`),
-`RPC_CALL_TIMEOUT` (`15`), `RPC_LOG_WAIT_TIMEOUT` (`120`), `BANK_ACCOUNTS`
-(`10`), `BANK_INITIAL_CENTS` (`100000`) e `LOG_LEVEL` (`INFO`) — que o
-`aws/lab.sh` exporta automaticamente ao subir o servidor e as réplicas nas EC2.
+## Resultados experimentais
 
-#### Sobrescritas pontuais na linha de comando
+### 1. Testes automáticos (`make test`)
 
-Sem precisar editar o `.env`, é possível sobrescrever `AWS_ROUNDS`,
-`WORKLOAD_SEED`, `UDP_RETRANSMIT_TIMEOUT`, `UDP_LOSS_RATE` e `LOG_LEVEL`
-diretamente na chamada do `make`, além de escolher outro arquivo de ambiente
-(`ENV_FILE`) ou o nome da pasta de resultados (`RUN_ID`):
+`python3 -m unittest -v` executa **42 testes** (~12 s) em 12 classes de
+[`test_mpcomm.py`](test_mpcomm.py), usando sockets UDP reais no loopback:
 
-```bash
-AWS_ROUNDS="100 200" WORKLOAD_SEED=7 make aws-run
-ENV_FILE=.env.alt make aws-check
-RUN_ID=teste-perda-10pct make aws-collect
-```
+| Grupo | Testes | O que verifica |
+|---|---:|---|
+| `DecodeTest` | 4 | descarte de datagramas inválidos; round-trip de `DATA` com `(ts, fseq)`, `ORDER_ACK` e `ACK` de `ORDER_ACK` |
+| `ReliableChannelTest` | 4 | entrega exatamente uma vez sob 30% de perda; perda sem retransmissão; descarte de duplicatas |
+| `DelayTest` | 1 | atraso e reordenação emulados sem retransmissões espúrias |
+| `FifoDeliveryTest` & `FifoMetricTest` | 7 | fila FIFO, independência entre remetentes, encerramento só após lacunas preenchidas |
+| `GroupChannelTest` | 2 | grupo de 3 membros com atraso e perda em FIFO; recusa de envio após `finish()` |
+| **`TotalOrderDeliveryTest`** | **7** | **regras de Lamport no envio/recepção; desempate determinístico por `(ts, src)`; espera por todos os `ORDER_ACK`s; `ORDER_ACK` chegando antes do `DATA`; regressão de `ORDER_ACK` (`fseq=1`) chegando antes de `DATA` anterior (`fseq=0`); `DATA` retido liberado por `ORDER_ACK` emitindo confirmação; grupo unitário ($N=1$)** |
+| **`TotalOrderIntegrationTest`** | **2** | **3 réplicas reais de `Bank` sob `delay=10 ms`, `jitter=40 ms` e `loss_rate=0.3` (75 ops): 0 inversões, digests idênticos, exatamente $N^2$ `ORDER_ACK`s por op; depósito × juros concorrentes convergindo para o mesmo saldo** |
+| `BankTest`, `WorkloadTest`, `OrderMetricsTest`, `BankClientTest` | 15 | máquina de estados determinística, gerador com semente, inversões $O(n \log n)$ e validação do cliente |
 
-## Resultados
+### 2. Experimentos locais A/B: FIFO (Parte 2) × Ordem Total (Parte 3)
 
-### Testes automáticos
+Executados localmente com `./run_local.sh` (macOS, Python 3.14.7, `WORKLOAD_SEED=7`,
+10 contas iniciais de R\$ 1000,00, 30 operações por agência), comparando
+`DELIVERY_ORDER=fifo` e `DELIVERY_ORDER=total` exatamente sob os mesmos
+parâmetros de rede e carga:
 
-```bash
-python3 -m unittest -v
-```
+| Cenário | Réplicas × ops | Política | Falt. / dup. / FIFO | Estados distintos | Contas diverg. | Pares invertidos (vs. ag. 0) | Aceita × rej. dif. | DATA / ORDER_ACK | Retransm. | Tempo |
+|---|---|---|---|---:|---:|---|---:|---:|---:|---:|
+| Sem atraso nem perda (R1) | 3 × 30 | `fifo` | 0 / 0 / 0 | 1 de 3 | 0 | 0 de 4.005 | 0 | 270 / 0 | 0 | 1,9 s |
+| Sem atraso nem perda (R2) | 3 × 30 | `fifo` | 0 / 0 / 0 | 1 de 3\* | 0 | **1 de 4.005** | 0 | 270 / 0 | 0 | 1,8 s |
+| Sem atraso nem perda (R3) | 3 × 30 | `fifo` | 0 / 0 / 0 | 1 de 3\* | 0 | **2 de 4.005** | 0 | 270 / 0 | 0 | 2,1 s |
+| Sem atraso nem perda (R1–R3) | 3 × 30 | **`total`** | 0 / 0 / 0 | **1 de 3** | **0** | **0 de 4.005** | **0** | 270 / 810 | 0 | 1,8–1,9 s |
+| Atraso 40 ms + jitter 60 ms (R1) | 3 × 30 | `fifo` | 0 / 0 / 0 | 3 de 3 | 7 de 10 | 28–32 de 4.005 (0,7–0,8%) | 0 | 270 / 0 | 0 | 2,2 s |
+| Atraso 40 ms + jitter 60 ms (R2) | 3 × 30 | `fifo` | 0 / 0 / 0 | 3 de 3 | 9 de 10 | 37 de 4.005 (0,9%) | 0 | 270 / 0 | 0 | 2,3 s |
+| Atraso 40 ms + jitter 60 ms (R3) | 3 × 30 | `fifo` | 0 / 0 / 0 | 3 de 3 | 10 de 10 | 33–39 de 4.005 (0,8–1,0%) | 1 | 270 / 0 | 0 | 2,2 s |
+| Atraso 40 ms + jitter 60 ms (R1–R3) | 3 × 30 | **`total`** | 0 / 0 / 0 | **1 de 3** | **0** | **0 de 4.005** | **0** | 270 / 810 | 0 | 2,3–2,4 s |
+| Perda simulada de 20% | 3 × 30 | `fifo` | 0 / 0 / 0 | 3 de 3 | 10 de 10 | 254–342 de 4.005 (6,3–8,5%) | 0 | 270 / 0 | 182 | 3,0 s |
+| Perda simulada de 20% | 3 × 30 | **`total`** | 0 / 0 / 0 | **1 de 3** | **0** | **0 de 4.005** | **0** | 270 / 810 | 616 | 4,6 s |
+| Escala: 6 réplicas + atraso 40/60 ms | 6 × 30 | `fifo` | 0 / 0 / 0 | 6 de 6 | 10 de 10 | 173–219 de 16.110 (1,1–1,4%) | 3–7 | 1.080 / 0 | 0 | 2,2 s |
+| Escala: 6 réplicas + atraso 40/60 ms | 6 × 30 | **`total`** | 0 / 0 / 0 | **1 de 6** | **0** | **0 de 16.110** | **0** | 1.080 / 6.480 | 0 | 2,2 s |
+| Rajada (`0 ms`) + atraso 30/50 ms | 3 × 30 | `fifo` | 0 / 0 / 0 | 3 de 3 | 10 de 10 | 30–332 de 4.005 (0,7–8,3%) | 0–1 | 270 / 0 | 0 | 0,2 s |
+| Rajada (`0 ms`) + atraso 30/50 ms | 3 × 30 | **`total`** | 0 / 0 / 0 | **1 de 3** | **0** | **0 de 4.005** | **0** | 270 / 810 | 0 | 0,3 s |
 
-São 32 testes, cerca de 6 s, com sockets UDP reais no loopback e sem gRPC:
+*\* Nas rodadas R2 e R3 sem atraso em `fifo`, os digests coincidiram apenas por
+acaso porque os pares invertidos tocavam contas distintas (comutavam).*
 
-| Grupo | Verifica |
-|---|---|
-| `DecodeTest` | datagramas inválidos descartados, inclusive `body` que não é objeto ou fora do `DATA` |
-| `ReliableChannelTest` | entrega exatamente uma vez com 30% de perda; sem retransmissão, há perda |
-| `DelayTest` | o atraso emulado atrasa e reordena os datagramas sem causar retransmissões |
-| `FifoDeliveryTest` | fila de espera FIFO, independência entre remetentes, fim da rodada só com todas as lacunas preenchidas |
-| `GroupChannelTest` | 3 membros com atraso e 10% de perda: todos entregam as 60 mensagens uma vez, em FIFO, com o `body` intacto |
-| `BankTest` | depósito e juros não comutam (1111 × 1110); aceitação de saque depende da ordem; transferência conserva o total; comandos inválidos rejeitados sem mudar o estado |
-| `WorkloadTest` | mesma semente gera a mesma carga; operações geradas são válidas |
-| `OrderMetricsTest` | contagem de pares invertidos confere com força bruta; posição da 1ª diferença; contas divergentes |
-| `BankClientTest` | conversão de valores (`50,25`) e taxas; `inf`, `nan`, endereço sem porta e contas ou valores fora do limite rejeitados com mensagem antes do envio |
+#### Métricas internas do algoritmo de Lamport (observadas na agência 0)
 
-### Execução local
+| Cenário (`DELIVERY_ORDER=total`) | Relógio final ($L_0$) | Pico da fila de prioridade (`max_queue`) | Pacotes reordenados no buffer `fseq` (`fifo_reordered`) |
+|---|---:|---:|---:|
+| Sem atraso nem perda (3 × 30) | 536–537 | 2 | 0 |
+| Atraso 40 ms + jitter 60 ms (3 × 30) | 480–481 | 8–10 | 126–131 |
+| Perda simulada de 20% (3 × 30) | 566 | 58 | 273 |
+| Escala: 6 réplicas + atraso 40/60 ms (6 × 30) | 1.470 | 18 | 655 |
+| Rajada (`0 ms`) + atraso 30/50 ms (3 × 30) | 480 | 90 | 310 |
 
-Linux, Python 3.14, 3 réplicas, 30 operações por agência (90 por réplica),
-`WORKLOAD_SEED=7`:
+Note o valor de **`fifo_reordered`**: com 6 réplicas e jitter, **655 pacotes
+chegaram fora de ordem do mesmo remetente** apenas na agência 0; sob rajada,
+todas as 90 operações chegaram a coexistir na fila de prioridade (`max_queue=90`)
+e 310 pacotes exigiram reordenação FIFO. Em todos os casos, o buffer unificado
+`fseq` preservou a premissa do algoritmo de Lamport e produziu **0 inversões**.
 
-| Cenário | Rodada | Faltando / duplicadas / violações FIFO | Estados distintos | Contas divergentes | Pares invertidos (vs. agência 0) | Aceita × rejeitada diferente |
-|---|---:|---|---:|---:|---|---|
-| sem atraso nem perda | 1 | 0 / 0 / 0 | 1 | 0 | – | – |
-| sem atraso nem perda | 2 | 0 / 0 / 0 | 2 | 2 | 0 e 2 de 4005 | 0 |
-| sem atraso nem perda | 3 | 0 / 0 / 0 | 1 | 0 | – | – |
-| atraso 40 ms + até 60 ms | 1 | 0 / 0 / 0 | 3 | 6 | 44 e 39 de 4005 | 1 e 1 |
-| atraso 40 ms + até 60 ms | 2 | 0 / 0 / 0 | 3 | 7 | 38 e 36 de 4005 | 0 e 0 |
-| atraso 40 ms + até 60 ms | 3 | 0 / 0 / 0 | 3 | 10 | 45 e 46 de 4005 | 0 e 0 |
-| 20% de perda simulada | 1 | 0 / 0 / 0 | 3 | 10 | 578 e 553 de 4005 | 4 e 3 |
+### 3. Comparação planejada na AWS (`us-east-1` × `us-west-2`)
 
-- As garantias da Parte 1 se mantêm em todos os cenários: nenhuma operação
-  faltou ou foi aplicada duas vezes, e nenhuma violou FIFO.
-- Mesmo no loopback, sem atraso, uma em três rodadas divergiu: duas operações
-  de agências diferentes, enviadas quase ao mesmo tempo, chegaram em ordens
-  diferentes a uma réplica.
-- Com latência variável, todas as rodadas divergem. Cerca de 1% dos pares
-  invertidos basta para alterar de 6 a 10 das 10 contas, porque um único
-  `INTEREST` fora de ordem muda o saldo de todas.
-- Com perda, a retransmissão atrasa a mensagem perdida em dezenas a centenas
-  de milissegundos e as inversões aumentam (cerca de 14% dos pares).
-- Com a carga fixada pela semente, o que muda entre rodadas é só a ordem de
-  entrega. A carga é a mesma, mas os digests mudam a cada rodada.
+Na Parte 2, executamos 6 réplicas distribuídas entre `us-east-1` (agências 0–2)
+e `us-west-2` (agências 3–5) com RTT inter-regional de **57,85 ms** (~180× o RTT
+intra-região de 0,32 ms) e `WORKLOAD_SEED=7`. A tabela abaixo consolida a linha
+de base da Parte 2 (`fifo`) pronta para comparação direta após executar
+`make aws-all` com `DELIVERY_ORDER=total`:
 
-Falha durante a rodada (réplica congelada com `kill -STOP`, `RPC_CALL_TIMEOUT=3`,
-`RPC_LOG_WAIT_TIMEOUT=6`): o coordenador aborta a rodada por timeout. A chamada
-de abort para a réplica congelada expira com `DEADLINE_EXCEEDED`. Depois do
-`kill -CONT`, a rodada seguinte termina com as três réplicas consistentes, e o
-comando `0` encerra todos os processos.
+| Ops / agência | Parte 2 (`fifo`): Estados distintos / Contas diverg. / Inversões / Aceita×Rej. / Tempo | Parte 3 (`total`): Estados / Inversões / DATA + ORDER_ACK / Tempo |
+|---:|---|---|
+| 5 | 3 de 6 · 8/10 · 0–46 · 0 · 0,7 s | *(pendente: rodar `make aws-all` e colar saída de `aws/parse_results.py`)* |
+| 10 | 3 de 6 · 9/10 · 1–87 · 0 · 1,0 s | *(pendente)* |
+| 30 | 4 de 6 · 10/10 · 8–271 · 0–2 · 2,1 s | *(pendente)* |
+| 50 | 4 de 6 · 10/10 · 12–450 · 0–10 · 3,5 s | *(pendente)* |
+| 100 | 6 de 6 · 10/10 · 20–992 · 0–9 · 6,0 s | *(pendente)* |
+| 200 | 6 de 6 · 10/10 · 40–1.827 · 2–33 · 11,9 s | *(pendente)* |
 
-### AWS
+---
 
-Configuração executada nas duas regiões (Ubuntu, Python 3.14.4, automatizada via `Makefile` / `aws/lab.sh`):
+## Considerações sobre garantia de consistência
 
-- **6 réplicas (agências):** 3 em N. Virginia (`us-east-1`, agências `0`, `1` e `2`) e 3 em Oregon (`us-west-2`, agências `3`, `4` e `5`), uma por instância EC2;
-- **Group Manager e coordenador:** em uma instância EC2 separada em `us-east-1`;
-- **Latência medida (RTT TCP, porta 22):** mediana de **0,32 ms** intra-região (`us-east-1`) contra **57,85 ms** entre regiões (`us-east-1` ↔ `us-west-2`), cerca de 180× maior;
-- **Parâmetros:** `WORKLOAD_SEED=7`, `UDP_RETRANSMIT_TIMEOUT=0.3`, `UDP_LOSS_RATE=0.0`, `PEER_SEND_MIN_MS=10`, `PEER_SEND_MAX_MS=100`, 10 contas iniciais de R$ 1000,00.
+### 1. Eficácia na garantia de consistência entre réplicas
 
-| Rodada | Operações por agência | Faltando / duplicadas / violações FIFO | Estados distintos | Contas divergentes | Pares invertidos (vs. agência 0) | Aceita × rejeitada diferente | Tempo |
-|---:|---:|---|---:|---:|---|---|---:|
-| 1 | 5 | 0 / 0 / 0 | 3 de 6 | 8 de 10 | 0–46 de 435 (0,0%–10,6%) | 0 | 0,7 s |
-| 2 | 10 | 0 / 0 / 0 | 3 de 6 | 9 de 10 | 1–87 de 1.770 (0,1%–4,9%) | 0 | 1,0 s |
-| 3 | 30 | 0 / 0 / 0 | 4 de 6 | 10 de 10 | 8–271 de 16.110 (0,0%–1,7%) | 0–2 | 2,1 s |
-| 4 | 50 | 0 / 0 / 0 | 4 de 6 | 10 de 10 | 12–450 de 44.850 (0,0%–1,0%) | 0–10 | 3,5 s |
-| 5 | 100 | 0 / 0 / 0 | 6 de 6 | 10 de 10 | 20–992 de 179.700 (0,0%–0,6%) | 0–9 | 6,0 s |
-| 6 | 200 | 0 / 0 / 0 | 6 de 6 | 10 de 10 | 40–1.827 de 719.400 (0,0%–0,3%) | 2–33 | 11,9 s |
-| 7 | 500 | 0 / 0 / 0 | 6 de 6 | 10 de 10 | 106–4.630 de 4.498.500 (0,0%–0,1%) | 8–58 | 29,1 s |
-| 8 | 1000 | 0 / 0 / 0 | 6 de 6 | 10 de 10 | 224–9.492 de 17.997.000 (0,0%–0,1%) | 28–79 | 57,3 s |
+Os experimentos confirmam que a coordenação por ordenação total de Lamport
+**elimina completamente a divergência de estado** entre as réplicas em todos os
+cenários testados:
 
-- **Confiabilidade e FIFO intactas:** em todas as 8 rodadas (chegando a 6.000 operações aplicadas por réplica e 36.000 pacotes `DATA` enviados na rodada 8), não houve nenhuma operação perdida, duplicada ou fora de ordem FIFO (`retransmissions=0`, `duplicates=0`, `gave_up=0`, `held=0`). O `UDP_RETRANSMIT_TIMEOUT=0.3` absorveu o RTT inter-regional sem reenvios desnecessários.
-- **Divergência imediata e total:** já com apenas 5 operações por agência, 8 das 10 contas divergem; a partir de 30 operações por agência, todas as 10 contas terminam com saldos distintos; a partir de 100 operações por agência, cada uma das 6 réplicas termina com um digest diferente (`6 de 6`).
-- **Efeito da escalabilidade geográfica (intra-região × entre regiões):** comparando com a agência 0 (`us-east-1`), as agências da mesma região (`1` e `2`) mantêm exatamente o mesmo estado até 50 operações por agência (0 a 12 pares invertidos) e chegam a 224–235 inversões na rodada de 1000 operações. Já as agências em `us-west-2` (`3`, `4` e `5`) divergem logo nas posições 0 a 2 em todas as rodadas, acumulando cerca de **40× mais inversões** (8.993 a 9.492 na rodada 8) e até **79 operações aceitas em uma réplica e rejeitadas na outra**.
-- **Escalabilidade do tempo:** o tempo de rodada cresce de forma linear com a carga (de 0,7 s para 5 operações até 57,3 s para 1000 operações por agência), dominado pelo intervalo aleatório entre envios (`10–100 ms`, média ~55 ms/operação).
+- Em **100% das rodadas com `DELIVERY_ORDER=total`** (incluindo latência
+  variável, 20% e 30% de perda de pacotes, rajada de envios e grupos de 6
+  réplicas), todas as réplicas encerraram com **1 único digest (`CONSISTENT`)**,
+  **0 contas divergentes**, **0 operações com divergência de aceitação/rejeição**
+  e **0 pares invertidos**.
+- Sob as mesmas condições e mesma semente (`WORKLOAD_SEED=7`), a política `fifo`
+  divergiu em **todas** as rodadas com latência ou perda, chegando a **6 estados
+  distintos em 6 réplicas**, **10 de 10 contas divergentes** e até **7 operações
+  aceitas em uma agência e rejeitadas em outra** (por exemplo, a conta 1 variou
+  de R\$ 595,43 a R\$ 1482,61 entre agências no cenário de 6 réplicas!).
 
-## Limitações e próximas partes
+### 2. Consistência real vs. consistência por coincidência
 
-- **FIFO não garante consistência.** É o resultado esperado desta parte: as
-  réplicas divergem sempre que operações concorrentes de agências diferentes
-  chegam em ordens diferentes. A **Parte 3** implementa multicast com ordem
-  total (relógios de Lamport, Cap. 5) como uma nova `DeliveryPolicy`, e a
-  mesma auditoria do coordenador deve mostrar todos os digests iguais.
-- **Leituras locais:** `balance` lê a réplica da agência e pode mostrar um
-  valor que outra agência não mostra. Com ordem total as réplicas convergem,
-  mas uma leitura feita no meio da rodada ainda pode estar atrasada em relação
-  a outra agência.
-- **Grupo estático por rodada:** os membros são fixados no
-  `PrepareExperiment`. Uma réplica que cai no meio da rodada faz a rodada ser
-  abortada. Não há heartbeat, então uma réplica morta com `kill -9` continua
-  cadastrada até ser reiniciada.
-- **Estado por rodada:** cada rodada recomeça do saldo inicial, para que as
-  rodadas sejam comparáveis. Não há persistência em disco.
-- **Sem autenticação:** gRPC em modo `insecure` e UDP sem assinatura; qualquer
-  processo que alcance as portas pode enviar operações.
+Ao tornar `compare_orders()` incondicional no [`coordinator.py`](coordinator.py),
+revelou-se uma sutileza importante no experimento local sem atraso: nas rodadas
+2 e 3 em modo `fifo`, as 3 réplicas apresentaram o **mesmo digest**, porém
+haviam aplicado operações em **ordens diferentes** (1 e 2 pares invertidos, como
+`DEPOSIT acc 5` × `DEPOSIT acc 8`). O estado final só coincidiu porque, por pura
+sorte, as operações invertidas atuavam sobre contas disjuntas e comutavam. Se
+uma delas fosse `INTEREST` ou operasse na mesma conta, os saldos teriam
+divergido. Com `total`, o número de inversões cai para **zero absoluto**,
+garantindo consistência por construção, e não por coincidência.
+
+### 3. O que a ordem total garante — e o que ela NÃO garante
+
+- **Garante consistência de réplicas (replicação de máquina de estados / ordem
+  sequencial global):** toda réplica executa exatamente a mesma sequência de
+  transições de estado e toma exatamente as mesmas decisões de
+  aceitação/rejeição.
+- **Não fixa um único estado entre execuções diferentes:** mesmo fixando
+  `WORKLOAD_SEED=7`, três rodadas consecutivas em `total` geraram digests
+  distintos entre si (`d654c17c...`, `bd644112...`, `54beb2ef...`), pois o
+  atraso aleatório entre envios altera os timestamps de Lamport atribuídos às
+  operações concorrentes. O que a ordem total garante é que **dentro de cada
+  execução todas as réplicas concordam com a mesma ordenação válida** (que
+  também respeita a relação causal *happens-before*).
+- **Leituras locais (`Query` / `balance`) durante a rodada:** como `Query` lê o
+  estado local sem enviar multicast, uma consulta realizada *no meio* de uma
+  rodada pode refletir um **prefixo** mais curto do histórico global em uma
+  agência mais lenta (por exemplo, em `us-west-2`) do que em outra (`us-east-1`).
+  Isso oferece **consistência sequencial / de prefixo**, não linearizabilidade
+  estrita para leituras — para linearizabilidade de leituras seria necessário
+  também ordenar ou sincronizar as consultas no grupo.
+
+### 4. Premissas operacionais e impacto de falhas
+
+- **Dependência de canais confiáveis e FIFO:** a garantia só vale porque
+  `ReliableChannel` elimina perdas e duplicatas e a fila `fseq` restaura a ordem
+  FIFO unificada de `DATA` e `ORDER_ACK`. Sem `fseq`, a reordenação causada por
+  retransmissões ou jitter quebraria o invariante de Lamport.
+- **Bloqueio total diante de falha por parada (*crash*):** como cada entrega
+  exige `ORDER_ACK` de **todos** os $N$ membros, basta uma única réplica cair ou
+  ficar congelada (`kill -9` / `kill -STOP`) para que **nenhuma** réplica consiga
+  avançar o topo da fila de prioridade. No sistema atual, o coordenador detecta o
+  estouro de `RPC_LOG_WAIT_TIMEOUT` e aborta a rodada — ou seja, o protocolo
+  prioriza **consistência (segurança)** em detrimento de **disponibilidade
+  (progresso)** sob falhas de processo.
+
+### 5. Custo de comunicação ($O(N^2)$) e latência
+
+Os dados coletados quantificam diretamente o custo clássico do algoritmo de
+Lamport (Cap. 5):
+
+- Para cada operação multicastada em um grupo de $N$ réplicas:
+  - $N$ pacotes `DATA` (1 multicast da origem);
+  - $N^2$ pacotes `ORDER_ACK` ($N$ réplicas confirmando para $N$ destinos);
+  - $N + N^2$ pacotes `ACK` unicast de transporte.
+  - Total no grupo: **$N(N+1)$ pacotes confiáveis** (ou $2N(N+1)$ datagramas
+    UDP contando ACKs de transporte) por operação — crescimento **quadrático**
+    em $N$.
+- Nos experimentos locais:
+  - Com **$N = 3$** (90 ops): os pacotes confiáveis subiram de `270` (`fifo`)
+    para `270 DATA + 810 ORDER_ACK = 1.080` (**4×** mais tráfego confiável).
+  - Com **$N = 6$** (180 ops): os pacotes confiáveis subiram de `1.080` (`fifo`)
+    para `1.080 DATA + 6.480 ORDER_ACK = 7.560` (**7×** mais tráfego confiável).
+  - Sob **20% de perda** ($N = 3$): como os `ORDER_ACK`s também sofrem perda e
+    precisam ser retransmitidos, as retransmissões saltaram de `182` para `616`
+    (**3,4×**) e o tempo de rodada aumentou de `3,0 s` para `4,6 s` (**+53%**).
+  - Sob **rajada** (`0 ms` entre envios, atraso 30–80 ms): o tempo de rodada
+    subiu de `0,2 s` para `0,3 s` (**+50%**), refletindo o RTT adicional
+    obrigatório para coletar os `ORDER_ACK`s antes da entrega.
+
+---
+
+## Limitações e ponte para a Parte 4
+
+- **Overhead quadrático de mensagens ($O(N^2)$):** cada operação exige que
+  *todas* as réplicas façam multicast de `ORDER_ACK`. Em grupos maiores ou sob
+  redes com perda/alta latência, o tráfego de controle domina o canal.
+- **Latência de entrega limitada pela réplica mais lenta:** cada operação só é
+  entregue após o `ORDER_ACK` da agência mais distante (*head-of-line blocking*
+  no topo da fila de prioridade).
+- **Grupo estático e sem tolerância a falha de réplica durante a rodada:** a
+  queda de um membro exige abortar a rodada e reconfigurar o grupo.
+- **Próximo passo — Parte 4 (Cap. 7):** projetar um mecanismo de coordenação
+  mais leve que atinja a mesma consistência com **menos trocas de mensagens**
+  (por exemplo, protocolo baseado em **sequenciador / coordenador primário**,
+  reduzindo o custo de $O(N^2)$ para $O(N)$ mensagens por operação), utilizando
+  as métricas coletadas nesta Parte 3 (`DATA / ORDER_ACK`, retransmissões e
+  tempo de rodada) como referência direta de comparação.
