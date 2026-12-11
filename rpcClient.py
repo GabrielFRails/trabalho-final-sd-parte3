@@ -22,7 +22,10 @@ def connect(host, port, stub_class):
     Every call made through the stub should pass ``timeout=RPC_CALL_TIMEOUT``,
     which gRPC turns into a deadline (StatusCode.DEADLINE_EXCEEDED).
     """
-    with grpc.insecure_channel(f"{host}:{port}") as channel:
+    with grpc.insecure_channel(
+        f"{host}:{port}",
+        options=[("grpc.enable_http_proxy", 0)],
+    ) as channel:
         yield stub_class(channel)
 
 
