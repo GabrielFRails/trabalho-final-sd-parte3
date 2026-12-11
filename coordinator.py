@@ -267,7 +267,8 @@ def compare_orders(reports):
                       and reference_ops[(op.sender, op.number)].accepted
                       != op.accepted)
         if first is None:
-            print(f"  branch {peer_id}: same order")
+            print(f"  branch {peer_id}: same order "
+                  f"(0 of {pairs} pairs inverted)")
             continue
         share = 100 * inverted / pairs if pairs else 0
         print(f"  branch {peer_id}: first difference at position {first}; "
@@ -281,6 +282,17 @@ def compare_orders(reports):
                   f"{applied[first].description}")
 
 
+def print_delivery_policy(reports):
+    policies = {report.delivery_order or "unknown"
+                for report in reports.values()}
+    if len(policies) == 1:
+        print(f"Delivery policy: {next(iter(policies))}")
+    else:
+        detail = ", ".join(f"branch {pid}={r.delivery_order or 'unknown'}"
+                           for pid, r in sorted(reports.items()))
+        print(f"Delivery policy: MIXED ({detail})")
+
+
 def print_udp_stats(reports):
     fields = [field.name for field in mpcomm_pb2.PeerStats.DESCRIPTOR.fields]
     totals = {field: sum(getattr(report.stats, field)
@@ -288,14 +300,14 @@ def print_udp_stats(reports):
               for field in fields}
     held = sum(report.held for report in reports.values())
     print("UDP totals:", ", ".join(f"{k}={v}" for k, v in totals.items()),
-          f"| held in FIFO queue: {held}")
+          f"| held in hold-back queue: {held}")
 
 
 def analyze(reports):
+    print_delivery_policy(reports)
     check_delivery(reports)
     consistent = compare_states(reports)
-    if not consistent:
-        compare_orders(reports)
+    compare_orders(reports)
     print_udp_stats(reports)
     return consistent
 
