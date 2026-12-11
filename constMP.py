@@ -56,7 +56,8 @@ UDP_RCVBUF = _env_int("UDP_RCVBUF", 0)
 
 # Atraso emulado no envio de cada datagrama, em milissegundos: UDP_DELAY_MS
 # fixos mais até UDP_JITTER_MS aleatórios. Reproduz localmente a latência
-# variável entre regiões (na AWS, entre us-east-1 e us-west-2, ~70 ms). Com
+# variável entre regiões (na AWS, RTT de ~58–64 ms entre us-east-1 e
+# us-west-2). Com
 # atraso, o prazo do ACK cresce automaticamente. 0 e 0 desativam.
 UDP_DELAY_MS = _env_float("UDP_DELAY_MS", 0)
 UDP_JITTER_MS = _env_float("UDP_JITTER_MS", 0)
