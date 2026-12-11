@@ -30,14 +30,18 @@ DIVERGENT_RE = re.compile(
 ACCOUNTS_RE = re.compile(
     r"Divergent accounts:\s+(?P<div_acc>\d+)\s+of\s+(?P<total_acc>\d+)"
 )
-SAME_ORDER_RE = re.compile(r"^\s+branch\s+(?P<branch>\d+):\s+same order")
+DELIVERY_POLICY_RE = re.compile(r"Delivery policy:\s+(?P<policy>.+)")
+SAME_ORDER_RE = re.compile(
+    r"^\s+branch\s+(?P<branch>\d+):\s+same order"
+    r"(?:\s+\(0 of (?P<pairs>\d+) pairs inverted\))?"
+)
 DIFF_ORDER_RE = re.compile(
     r"^\s+branch\s+(?P<branch>\d+):\s+first difference at position\s+(?P<first>\d+);\s+"
     r"(?P<inv>\d+)\s+of\s+(?P<pairs>\d+)\s+pairs inverted\s+\((?P<pct>[0-9.]+)%\);\s+"
     r"(?P<outcome>\d+)\s+operations accepted in one replica and rejected in the other"
 )
 UDP_RE = re.compile(
-    r"UDP totals:\s+(?P<kv>.+?)\s+\|\s+held in FIFO queue:\s+(?P<held>\d+)"
+    r"UDP totals:\s+(?P<kv>.+?)\s+\|\s+held in (?:FIFO|hold-back) queue:\s+(?P<held>\d+)"
 )
 
 
@@ -59,6 +63,7 @@ def parse_coordinator_output(text):
                 "n_ops": int(auto.group("n_ops")) if auto else None,
                 "seed": int(auto.group("seed")) if auto else None,
                 "branches": branches,
+                "policy": None,
                 "elapsed_s": None,
                 "failed": None,
                 "expected": None,
@@ -87,6 +92,11 @@ def parse_coordinator_output(text):
         m = FINISHED_RE.search(line)
         if m and int(m.group("id")) == current["round"]:
             current["elapsed_s"] = float(m.group("secs"))
+            continue
+
+        m = DELIVERY_POLICY_RE.search(line)
+        if m:
+            current["policy"] = m.group("policy").strip()
             continue
 
         m = TOTALS_RE.search(line)
@@ -118,11 +128,12 @@ def parse_coordinator_output(text):
 
         m = SAME_ORDER_RE.match(line)
         if m:
+            pairs = m.group("pairs")
             current["orders"].append({
                 "branch": int(m.group("branch")),
                 "first": None,
                 "inverted": 0,
-                "pairs": None,
+                "pairs": int(pairs) if pairs is not None else None,
                 "pct": 0.0,
                 "outcome": 0,
             })
@@ -185,16 +196,19 @@ def format_markdown(rounds):
     lines = []
     lines.append("### Resumo para o README (AWS)\n")
     lines.append(
-        "| Rodada | Operações por agência | Faltando / dup. / FIFO | Estados distintos "
-        "| Contas divergentes | Pares invertidos (vs. agência 0) | Aceita × rejeitada | Tempo |"
+        "| Rodada | Política | Operações por agência | Faltando / dup. / FIFO | Estados distintos "
+        "| Contas divergentes | Pares invertidos (vs. agência 0) | Aceita × rejeitada "
+        "| DATA / ORDER_ACK | Tempo |"
     )
-    lines.append("|---:|---:|---|---:|---:|---|---|---:|")
+    lines.append("|---:|---|---:|---|---:|---|---|---|---:|---:|")
 
     for r in rounds:
         ops_label = str(r["n_ops"]) if r["n_ops"] is not None else "interativa"
+        policy_label = r["policy"] or "fifo"
         if r["failed"]:
             lines.append(
-                f"| {r['round']} | {ops_label} | FALHOU: {r['failed']} | – | – | – | – | – |"
+                f"| {r['round']} | {policy_label} | {ops_label} | FALHOU: {r['failed']} "
+                f"| – | – | – | – | – | – |"
             )
             continue
 
@@ -211,11 +225,14 @@ def format_markdown(rounds):
         )
         inversions = _fmt_inversions(r["orders"])
         outcomes = _fmt_outcomes(r["orders"])
+        data_sent = r["udp"].get("data_sent")
+        order_acks = r["udp"].get("order_acks_sent", 0)
+        traffic = f"{data_sent} / {order_acks}" if data_sent is not None else "–"
         elapsed = f"{r['elapsed_s']:.1f} s" if r["elapsed_s"] is not None else "–"
 
         lines.append(
-            f"| {r['round']} | {ops_label} | {delivery} | {states} "
-            f"| {accounts} | {inversions} | {outcomes} | {elapsed} |"
+            f"| {r['round']} | {policy_label} | {ops_label} | {delivery} | {states} "
+            f"| {accounts} | {inversions} | {outcomes} | {traffic} | {elapsed} |"
         )
 
     lines.append("\n### Detalhes UDP e ordem por agência\n")
@@ -225,17 +242,23 @@ def format_markdown(rounds):
             if r["n_ops"] is not None
             else "interativa"
         )
-        lines.append(f"- **Rodada {r['round']}** — {ops_label}, agências `{r['branches']}`:")
+        policy_label = r["policy"] or "fifo"
+        lines.append(
+            f"- **Rodada {r['round']}** — `{policy_label}`, {ops_label}, agências `{r['branches']}`:"
+        )
         if r["failed"]:
             lines.append(f"  - Falhou: `{r['failed']}`")
             continue
         if r["udp"]:
+            data_sent = r["udp"].get("data_sent", 0)
+            order_acks = r["udp"].get("order_acks_sent", 0)
             retrans = r["udp"].get("retransmissions", 0)
             dups = r["udp"].get("duplicates", 0)
             gave_up = r["udp"].get("gave_up", 0)
             lines.append(
-                f"  - UDP: `retransmissions={retrans}`, `duplicates={dups}`, "
-                f"`gave_up={gave_up}`, `held_fifo={r['held']}`"
+                f"  - UDP: `data_sent={data_sent}`, `order_acks_sent={order_acks}`, "
+                f"`retransmissions={retrans}`, `duplicates={dups}`, "
+                f"`gave_up={gave_up}`, `held={r['held']}`"
             )
         for o in r["orders"]:
             if o["first"] is None:

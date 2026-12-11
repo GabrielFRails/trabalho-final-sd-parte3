@@ -31,6 +31,7 @@ load_env() {
     local cli_seed_set="${WORKLOAD_SEED+1}" cli_seed="${WORKLOAD_SEED-}"
     local cli_timeout_set="${UDP_RETRANSMIT_TIMEOUT+1}" cli_timeout="${UDP_RETRANSMIT_TIMEOUT-}"
     local cli_loss_set="${UDP_LOSS_RATE+1}" cli_loss="${UDP_LOSS_RATE-}"
+    local cli_order_set="${DELIVERY_ORDER+1}" cli_order="${DELIVERY_ORDER-}"
     local cli_log_set="${LOG_LEVEL+1}" cli_log="${LOG_LEVEL-}"
 
     if [ ! -f "$ENV_FILE" ]; then
@@ -45,10 +46,11 @@ load_env() {
     [ -n "$cli_seed_set" ]    && WORKLOAD_SEED="$cli_seed"
     [ -n "$cli_timeout_set" ] && UDP_RETRANSMIT_TIMEOUT="$cli_timeout"
     [ -n "$cli_loss_set" ]    && UDP_LOSS_RATE="$cli_loss"
+    [ -n "$cli_order_set" ]   && DELIVERY_ORDER="$cli_order"
     [ -n "$cli_log_set" ]     && LOG_LEVEL="$cli_log"
 
     AWS_SSH_USER="${AWS_SSH_USER:-ubuntu}"
-    AWS_REMOTE_DIR="${AWS_REMOTE_DIR:-~/trabalho-final-sd-parte2}"
+    AWS_REMOTE_DIR="${AWS_REMOTE_DIR:-~/trabalho-final-sd-parte3}"
     AWS_SERVER_REGION="${AWS_SERVER_REGION:-us-east-1}"
 
     AWS_US_EAST_1_SSH_KEY="$(expand_tilde "${AWS_US_EAST_1_SSH_KEY:-}")"
@@ -68,6 +70,7 @@ load_env() {
     RPC_LOG_WAIT_TIMEOUT="${RPC_LOG_WAIT_TIMEOUT:-120}"
     BANK_ACCOUNTS="${BANK_ACCOUNTS:-10}"
     BANK_INITIAL_CENTS="${BANK_INITIAL_CENTS:-100000}"
+    DELIVERY_ORDER="${DELIVERY_ORDER:-total}"
     LOG_LEVEL="${LOG_LEVEL:-INFO}"
     RESULTS_DIR="${RESULTS_DIR:-results}"
 
@@ -387,6 +390,7 @@ EOF
                 RPC_CALL_TIMEOUT=\"$RPC_CALL_TIMEOUT\" \
                 BANK_ACCOUNTS=\"$BANK_ACCOUNTS\" \
                 BANK_INITIAL_CENTS=\"$BANK_INITIAL_CENTS\" \
+                DELIVERY_ORDER=\"$DELIVERY_ORDER\" \
                 LOG_LEVEL=\"$LOG_LEVEL\" \
                 ./aws/run_replica.sh \"$AWS_SERVER_IP\" </dev/null >replica.out 2>&1 &"
         # Pequeno intervalo para preservar a ordem de registro dos IDs no Group Manager
@@ -490,6 +494,7 @@ cmd_collect() {
         echo "peer_send_ms=${PEER_SEND_MIN_MS}-${PEER_SEND_MAX_MS}"
         echo "bank_accounts=$BANK_ACCOUNTS"
         echo "bank_initial_cents=$BANK_INITIAL_CENTS"
+        echo "delivery_order=$DELIVERY_ORDER"
     } > "$out_dir/metadata.txt"
 
     echo "$out_dir" > "$ROOT/$RESULTS_DIR/.last_run"

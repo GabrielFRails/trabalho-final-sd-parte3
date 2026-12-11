@@ -11,9 +11,10 @@
 # temporário, mostrado no fim).
 #
 # As variáveis de ambiente valem para todas as réplicas. Exemplos:
-#   UDP_DELAY_MS=40 UDP_JITTER_MS=60 ./run_local.sh 3 30   # latência variável
-#   UDP_LOSS_RATE=0.2 ./run_local.sh                       # 20% de perda
-#   WORKLOAD_SEED=7 ./run_local.sh 3 30 3                  # mesma carga 3x
+#   UDP_DELAY_MS=40 UDP_JITTER_MS=60 ./run_local.sh 3 30            # ordem total (padrão)
+#   DELIVERY_ORDER=fifo UDP_DELAY_MS=40 UDP_JITTER_MS=60 ./run_local.sh 3 30  # baseline FIFO
+#   UDP_LOSS_RATE=0.2 ./run_local.sh                                # 20% de perda
+#   WORKLOAD_SEED=7 ./run_local.sh 3 30 3                           # mesma carga 3x
 set -eu
 ROOT=$(cd "$(dirname "$0")" && pwd)
 N_PEERS=${1:-3}
