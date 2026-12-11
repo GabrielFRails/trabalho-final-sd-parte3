@@ -1,0 +1,236 @@
+Coordinator gRPC listening on 0.0.0.0:5678
+Operations per branch for an automatic round, 'i' for an interactive round, 0 to terminate => Round 1 (automatic, 5 operations per branch, seed 7), branches [0, 1, 2, 3, 4, 5]
+Branch 0 prepared (round 1).
+Branch 1 prepared (round 1).
+Branch 2 prepared (round 1).
+Branch 3 prepared (round 1).
+Branch 4 prepared (round 1).
+Branch 5 prepared (round 1).
+Branch 0 started.
+Branch 1 started.
+Branch 2 started.
+Branch 3 started.
+Branch 4 started.
+Branch 5 started.
+Round 1: waiting for the state reports...
+Received state report from branch 0 (30 operations applied)
+Received state report from branch 2 (30 operations applied)
+Received state report from branch 1 (30 operations applied)
+Received state report from branch 5 (30 operations applied)
+Received state report from branch 3 (30 operations applied)
+Received state report from branch 4 (30 operations applied)
+Round 1 finished in 0.8 s
+Delivery policy: total
+branch applied missing duplicates FIFO violations rejected  digest
+     0      30       0          0               0        1  8c669e16d04510b3
+     1      30       0          0               0        1  8c669e16d04510b3
+     2      30       0          0               0        1  8c669e16d04510b3
+     3      30       0          0               0        1  8c669e16d04510b3
+     4      30       0          0               0        1  8c669e16d04510b3
+     5      30       0          0               0        1  8c669e16d04510b3
+Expected 30 operations per replica. Totals: 0 missing, 0 duplicates, 0 FIFO violations
+Replica states: CONSISTENT (all 6 replicas with digest 8c669e16d04510b3)
+Application order compared with branch 0:
+  branch 1: same order (0 of 435 pairs inverted)
+  branch 2: same order (0 of 435 pairs inverted)
+  branch 3: same order (0 of 435 pairs inverted)
+  branch 4: same order (0 of 435 pairs inverted)
+  branch 5: same order (0 of 435 pairs inverted)
+UDP totals: data_sent=180, retransmissions=0, simulated_drops=0, acks_sent=1332, acks_received=1332, duplicates=0, gave_up=0, order_acks_sent=1080 | held in hold-back queue: 180
+Operations per branch for an automatic round, 'i' for an interactive round, 0 to terminate => Round 2 (automatic, 10 operations per branch, seed 7), branches [0, 1, 2, 3, 4, 5]
+Branch 0 prepared (round 2).
+Branch 1 prepared (round 2).
+Branch 2 prepared (round 2).
+Branch 3 prepared (round 2).
+Branch 4 prepared (round 2).
+Branch 5 prepared (round 2).
+Branch 0 started.
+Branch 1 started.
+Branch 2 started.
+Branch 3 started.
+Branch 4 started.
+Branch 5 started.
+Round 2: waiting for the state reports...
+Received state report from branch 1 (60 operations applied)
+Received state report from branch 0 (60 operations applied)
+Received state report from branch 2 (60 operations applied)
+Received state report from branch 5 (60 operations applied)
+Received state report from branch 4 (60 operations applied)
+Received state report from branch 3 (60 operations applied)
+Round 2 finished in 1.0 s
+Delivery policy: total
+branch applied missing duplicates FIFO violations rejected  digest
+     0      60       0          0               0        2  5ebe7b8007717ba8
+     1      60       0          0               0        2  5ebe7b8007717ba8
+     2      60       0          0               0        2  5ebe7b8007717ba8
+     3      60       0          0               0        2  5ebe7b8007717ba8
+     4      60       0          0               0        2  5ebe7b8007717ba8
+     5      60       0          0               0        2  5ebe7b8007717ba8
+Expected 60 operations per replica. Totals: 0 missing, 0 duplicates, 0 FIFO violations
+Replica states: CONSISTENT (all 6 replicas with digest 5ebe7b8007717ba8)
+Application order compared with branch 0:
+  branch 1: same order (0 of 1770 pairs inverted)
+  branch 2: same order (0 of 1770 pairs inverted)
+  branch 3: same order (0 of 1770 pairs inverted)
+  branch 4: same order (0 of 1770 pairs inverted)
+  branch 5: same order (0 of 1770 pairs inverted)
+UDP totals: data_sent=360, retransmissions=0, simulated_drops=0, acks_sent=2592, acks_received=2592, duplicates=0, gave_up=0, order_acks_sent=2160 | held in hold-back queue: 360
+Operations per branch for an automatic round, 'i' for an interactive round, 0 to terminate => Round 3 (automatic, 30 operations per branch, seed 7), branches [0, 1, 2, 3, 4, 5]
+Branch 0 prepared (round 3).
+Branch 1 prepared (round 3).
+Branch 2 prepared (round 3).
+Branch 3 prepared (round 3).
+Branch 4 prepared (round 3).
+Branch 5 prepared (round 3).
+Branch 0 started.
+Branch 1 started.
+Branch 2 started.
+Branch 3 started.
+Branch 4 started.
+Branch 5 started.
+Round 3: waiting for the state reports...
+Received state report from branch 0 (180 operations applied)
+Received state report from branch 1 (180 operations applied)
+Received state report from branch 2 (180 operations applied)
+Received state report from branch 3 (180 operations applied)
+Received state report from branch 5 (180 operations applied)
+Received state report from branch 4 (180 operations applied)
+Round 3 finished in 2.3 s
+Delivery policy: total
+branch applied missing duplicates FIFO violations rejected  digest
+     0     180       0          0               0       14  39f6b42a31cc4802
+     1     180       0          0               0       14  39f6b42a31cc4802
+     2     180       0          0               0       14  39f6b42a31cc4802
+     3     180       0          0               0       14  39f6b42a31cc4802
+     4     180       0          0               0       14  39f6b42a31cc4802
+     5     180       0          0               0       14  39f6b42a31cc4802
+Expected 180 operations per replica. Totals: 0 missing, 0 duplicates, 0 FIFO violations
+Replica states: CONSISTENT (all 6 replicas with digest 39f6b42a31cc4802)
+Application order compared with branch 0:
+  branch 1: same order (0 of 16110 pairs inverted)
+  branch 2: same order (0 of 16110 pairs inverted)
+  branch 3: same order (0 of 16110 pairs inverted)
+  branch 4: same order (0 of 16110 pairs inverted)
+  branch 5: same order (0 of 16110 pairs inverted)
+UDP totals: data_sent=1080, retransmissions=0, simulated_drops=0, acks_sent=7632, acks_received=7632, duplicates=0, gave_up=0, order_acks_sent=6480 | held in hold-back queue: 1080
+Operations per branch for an automatic round, 'i' for an interactive round, 0 to terminate => Round 4 (automatic, 50 operations per branch, seed 7), branches [0, 1, 2, 3, 4, 5]
+Branch 0 prepared (round 4).
+Branch 1 prepared (round 4).
+Branch 2 prepared (round 4).
+Branch 3 prepared (round 4).
+Branch 4 prepared (round 4).
+Branch 5 prepared (round 4).
+Branch 0 started.
+Branch 1 started.
+Branch 2 started.
+Branch 3 started.
+Branch 4 started.
+Branch 5 started.
+Round 4: waiting for the state reports...
+Received state report from branch 0 (300 operations applied)
+Received state report from branch 2 (300 operations applied)
+Received state report from branch 1 (300 operations applied)
+Received state report from branch 5 (300 operations applied)
+Received state report from branch 4 (300 operations applied)
+Received state report from branch 3 (300 operations applied)
+Round 4 finished in 3.6 s
+Delivery policy: total
+branch applied missing duplicates FIFO violations rejected  digest
+     0     300       0          0               0       21  75356e1393a1cc31
+     1     300       0          0               0       21  75356e1393a1cc31
+     2     300       0          0               0       21  75356e1393a1cc31
+     3     300       0          0               0       21  75356e1393a1cc31
+     4     300       0          0               0       21  75356e1393a1cc31
+     5     300       0          0               0       21  75356e1393a1cc31
+Expected 300 operations per replica. Totals: 0 missing, 0 duplicates, 0 FIFO violations
+Replica states: CONSISTENT (all 6 replicas with digest 75356e1393a1cc31)
+Application order compared with branch 0:
+  branch 1: same order (0 of 44850 pairs inverted)
+  branch 2: same order (0 of 44850 pairs inverted)
+  branch 3: same order (0 of 44850 pairs inverted)
+  branch 4: same order (0 of 44850 pairs inverted)
+  branch 5: same order (0 of 44850 pairs inverted)
+UDP totals: data_sent=1800, retransmissions=0, simulated_drops=0, acks_sent=12672, acks_received=12672, duplicates=0, gave_up=0, order_acks_sent=10800 | held in hold-back queue: 1800
+Operations per branch for an automatic round, 'i' for an interactive round, 0 to terminate => Round 5 (automatic, 100 operations per branch, seed 7), branches [0, 1, 2, 3, 4, 5]
+Branch 0 prepared (round 5).
+Branch 1 prepared (round 5).
+Branch 2 prepared (round 5).
+Branch 3 prepared (round 5).
+Branch 4 prepared (round 5).
+Branch 5 prepared (round 5).
+Branch 0 started.
+Branch 1 started.
+Branch 2 started.
+Branch 3 started.
+Branch 4 started.
+Branch 5 started.
+Round 5: waiting for the state reports...
+Received state report from branch 1 (600 operations applied)
+Received state report from branch 2 (600 operations applied)
+Received state report from branch 0 (600 operations applied)
+Received state report from branch 5 (600 operations applied)
+Received state report from branch 3 (600 operations applied)
+Received state report from branch 4 (600 operations applied)
+Round 5 finished in 6.1 s
+Delivery policy: total
+branch applied missing duplicates FIFO violations rejected  digest
+     0     600       0          0               0       34  d1642897091e268c
+     1     600       0          0               0       34  d1642897091e268c
+     2     600       0          0               0       34  d1642897091e268c
+     3     600       0          0               0       34  d1642897091e268c
+     4     600       0          0               0       34  d1642897091e268c
+     5     600       0          0               0       34  d1642897091e268c
+Expected 600 operations per replica. Totals: 0 missing, 0 duplicates, 0 FIFO violations
+Replica states: CONSISTENT (all 6 replicas with digest d1642897091e268c)
+Application order compared with branch 0:
+  branch 1: same order (0 of 179700 pairs inverted)
+  branch 2: same order (0 of 179700 pairs inverted)
+  branch 3: same order (0 of 179700 pairs inverted)
+  branch 4: same order (0 of 179700 pairs inverted)
+  branch 5: same order (0 of 179700 pairs inverted)
+UDP totals: data_sent=3600, retransmissions=0, simulated_drops=0, acks_sent=25272, acks_received=25272, duplicates=0, gave_up=0, order_acks_sent=21600 | held in hold-back queue: 3600
+Operations per branch for an automatic round, 'i' for an interactive round, 0 to terminate => Round 6 (automatic, 200 operations per branch, seed 7), branches [0, 1, 2, 3, 4, 5]
+Branch 0 prepared (round 6).
+Branch 1 prepared (round 6).
+Branch 2 prepared (round 6).
+Branch 3 prepared (round 6).
+Branch 4 prepared (round 6).
+Branch 5 prepared (round 6).
+Branch 0 started.
+Branch 1 started.
+Branch 2 started.
+Branch 3 started.
+Branch 4 started.
+Branch 5 started.
+Round 6: waiting for the state reports...
+Received state report from branch 1 (1200 operations applied)
+Received state report from branch 0 (1200 operations applied)
+Received state report from branch 2 (1200 operations applied)
+Received state report from branch 5 (1200 operations applied)
+Received state report from branch 4 (1200 operations applied)
+Received state report from branch 3 (1200 operations applied)
+Round 6 finished in 12.2 s
+Delivery policy: total
+branch applied missing duplicates FIFO violations rejected  digest
+     0    1200       0          0               0       48  4cb927b5cea52b99
+     1    1200       0          0               0       48  4cb927b5cea52b99
+     2    1200       0          0               0       48  4cb927b5cea52b99
+     3    1200       0          0               0       48  4cb927b5cea52b99
+     4    1200       0          0               0       48  4cb927b5cea52b99
+     5    1200       0          0               0       48  4cb927b5cea52b99
+Expected 1200 operations per replica. Totals: 0 missing, 0 duplicates, 0 FIFO violations
+Replica states: CONSISTENT (all 6 replicas with digest 4cb927b5cea52b99)
+Application order compared with branch 0:
+  branch 1: same order (0 of 719400 pairs inverted)
+  branch 2: same order (0 of 719400 pairs inverted)
+  branch 3: same order (0 of 719400 pairs inverted)
+  branch 4: same order (0 of 719400 pairs inverted)
+  branch 5: same order (0 of 719400 pairs inverted)
+UDP totals: data_sent=7200, retransmissions=0, simulated_drops=0, acks_sent=50472, acks_received=50472, duplicates=0, gave_up=0, order_acks_sent=43200 | held in hold-back queue: 7200
+Operations per branch for an automatic round, 'i' for an interactive round, 0 to terminate => Stopping.
+Branch 0 stopping.
+Branch 1 stopping.
+Branch 2 stopping.
+Branch 3 stopping.
+Branch 4 stopping.
+Branch 5 stopping.

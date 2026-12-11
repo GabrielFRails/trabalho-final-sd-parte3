@@ -150,7 +150,8 @@ check_key_file() {
     [ -n "$key" ] || die "Chave SSH de $label não definida no .env"
     [ -f "$key" ] || die "Chave SSH de $label não encontrada: $key"
     local perms
-    perms="$(stat -f '%Lp' "$key" 2>/dev/null || stat -c '%a' "$key" 2>/dev/null || true)"
+    # GNU (Linux) primeiro: no Linux, `stat -f` mostra o sistema de arquivos, não as permissões
+    perms="$(stat -c '%a' "$key" 2>/dev/null || stat -f '%Lp' "$key" 2>/dev/null || true)"
     if [ -n "$perms" ] && [ "$perms" != "400" ] && [ "$perms" != "600" ]; then
         echo "AVISO: permissões de '$key' são $perms (SSH exige 400 ou 600). Rode: chmod 400 \"$key\"" >&2
     fi

@@ -27,7 +27,6 @@ eficácia e seu custo de comunicação.
 5. [Execução e configuração](#execução-e-configuração)
 6. [Resultados experimentais](#resultados-experimentais)
 7. [Considerações sobre garantia de consistência](#considerações-sobre-garantia-de-consistência)
-8. [Limitações e ponte para a Parte 4](#limitações-e-ponte-para-a-parte-4)
 
 ---
 
@@ -398,22 +397,86 @@ todas as 90 operações chegaram a coexistir na fila de prioridade (`max_queue=9
 e 310 pacotes exigiram reordenação FIFO. Em todos os casos, o buffer unificado
 `fseq` preservou a premissa do algoritmo de Lamport e produziu **0 inversões**.
 
-### 3. Comparação planejada na AWS (`us-east-1` × `us-west-2`)
+### 3. Experimento multi-região na AWS (`us-east-1` × `us-west-2`)
 
-Na Parte 2, executamos 6 réplicas distribuídas entre `us-east-1` (agências 0–2)
-e `us-west-2` (agências 3–5) com RTT inter-regional de **57,85 ms** (~180× o RTT
-intra-região de 0,32 ms) e `WORKLOAD_SEED=7`. A tabela abaixo consolida a linha
-de base da Parte 2 (`fifo`) pronta para comparação direta após executar
-`make aws-all` com `DELIVERY_ORDER=total`:
+Executado em 11/12/2026 com a mesma topologia da Parte 2: 1 servidor (Group
+Manager + coordenador) e 3 réplicas em `us-east-1` (agências 0–2), mais 3
+réplicas em `us-west-2` (agências 3–5), todas `t3.micro` com Ubuntu 26.04,
+`WORKLOAD_SEED=7`, intervalo de 10–100 ms entre envios e sem perda simulada. O
+RTT medido por `make aws-check` foi de **0,26–0,31 ms** dentro de `us-east-1` e
+de **63–64 ms** entre as regiões (na Parte 2: 0,32 ms e 57,85 ms). Para que a
+comparação fosse justa, a linha de base `fifo` foi **reexecutada nas mesmas
+instâncias**, logo após a rodada `total`:
 
-| Ops / agência | Parte 2 (`fifo`): Estados distintos / Contas diverg. / Inversões / Aceita×Rej. / Tempo | Parte 3 (`total`): Estados / Inversões / DATA + ORDER_ACK / Tempo |
-|---:|---|---|
-| 5 | 3 de 6 · 8/10 · 0–46 · 0 · 0,7 s | *(pendente: rodar `make aws-all` e colar saída de `aws/parse_results.py`)* |
-| 10 | 3 de 6 · 9/10 · 1–87 · 0 · 1,0 s | *(pendente)* |
-| 30 | 4 de 6 · 10/10 · 8–271 · 0–2 · 2,1 s | *(pendente)* |
-| 50 | 4 de 6 · 10/10 · 12–450 · 0–10 · 3,5 s | *(pendente)* |
-| 100 | 6 de 6 · 10/10 · 20–992 · 0–9 · 6,0 s | *(pendente)* |
-| 200 | 6 de 6 · 10/10 · 40–1.827 · 2–33 · 11,9 s | *(pendente)* |
+```bash
+RUN_ID=aws-total make aws-all                      # Parte 3: ordem total
+DELIVERY_ORDER=fifo RUN_ID=aws-fifo make aws-all   # linha de base da Parte 2, mesma infraestrutura
+```
+
+Os artefatos completos (`coordinator.out`, `summary.md`, logs e JSONs de cada
+réplica) estão em [`results/aws-total/`](results/aws-total/) e
+[`results/aws-fifo/`](results/aws-fifo/).
+
+Cada célula traz **estados distintos · contas divergentes · pares invertidos
+(vs. agência 0) · operações aceitas × rejeitadas divergentes · tempo da rodada**:
+
+| Ops / agência | Parte 2 — `fifo` (05/12) | `fifo` — mesma infraestrutura (11/12) | **Parte 3 — `total` (11/12)** |
+|---:|---|---|---|
+| 5 | 3 de 6 · 8/10 · 0–46 · 0 · 0,7 s | 3 de 6 · 9/10 · 1–47 · 0 · 0,7 s | **1 de 6 · 0/10 · 0 · 0** · 0,8 s |
+| 10 | 3 de 6 · 9/10 · 1–87 · 0 · 1,0 s | 3 de 6 · 8/10 · 0–92 · 0 · 1,2 s | **1 de 6 · 0/10 · 0 · 0** · 1,0 s |
+| 30 | 4 de 6 · 10/10 · 8–271 · 0–2 · 2,1 s | 4 de 6 · 10/10 · 6–305 · 0 · 2,2 s | **1 de 6 · 0/10 · 0 · 0** · 2,3 s |
+| 50 | 4 de 6 · 10/10 · 12–450 · 0–10 · 3,5 s | 6 de 6 · 10/10 · 8–522 · 0–3 · 3,4 s | **1 de 6 · 0/10 · 0 · 0** · 3,6 s |
+| 100 | 6 de 6 · 10/10 · 20–992 · 0–9 · 6,0 s | 6 de 6 · 10/10 · 17–975 · 0–13 · 6,7 s | **1 de 6 · 0/10 · 0 · 0** · 6,1 s |
+| 200 | 6 de 6 · 10/10 · 40–1.827 · 2–33 · 11,9 s | 6 de 6 · 10/10 · 38–2.097 · 0–33 · 12,3 s | **1 de 6 · 0/10 · 0 · 0** · 12,2 s |
+
+Tráfego e métricas internas da ordem total (somadas nas 6 réplicas; o pico da
+fila de prioridade é o `max_queue_size` de cada réplica, agrupado por região):
+
+| Ops / agência | Ops no grupo | `DATA` | `ORDER_ACK` | ACKs de transporte (`total` × `fifo`) | Retransm. | Pico da fila: `us-east-1` / `us-west-2` |
+|---:|---:|---:|---:|---|---:|---|
+| 5 | 30 | 180 | 1.080 | 1.332 × 252 | 0 | 8–9 / 8–9 |
+| 10 | 60 | 360 | 2.160 | 2.592 × 432 | 0 | 10–11 / 10 |
+| 30 | 180 | 1.080 | 6.480 | 7.632 × 1.152 | 0 | 11 / 8–9 |
+| 50 | 300 | 1.800 | 10.800 | 12.672 × 1.872 | 0 | 12 / 9 |
+| 100 | 600 | 3.600 | 21.600 | 25.272 × 3.672 | 0 | 12 / 14–15 |
+| 200 | 1.200 | 7.200 | 43.200 | 50.472 × 7.272 | 0 | 12 / 10–11 |
+
+**Análise:**
+
+- **A ordem total mantém as réplicas consistentes mesmo de um lado a outro do
+  continente.** Nas 6 rodadas `total`, as 6 réplicas terminaram com o mesmo
+  digest, 0 contas divergentes, 0 divergências de aceitação/rejeição e **0 pares
+  invertidos em até 719.400 pares comparados**, inclusive nas agências 3–5 em
+  `us-west-2`. Nas mesmas instâncias e com a mesma carga, `fifo` divergiu em
+  **todas** as rodadas: de 3 a 6 estados distintos e até 33 operações aceitas em
+  uma agência e rejeitadas em outra.
+- **No `fifo`, a divergência vem da distância geográfica.** Na rodada de 200
+  ops, as agências 1 e 2 (mesma região da agência 0) tiveram 70 e 38 pares
+  invertidos, enquanto as agências 3–5 (`us-west-2`) tiveram de 2.025 a 2.097,
+  cerca de 30 a 55 vezes mais, além de 31–33 divergências de aceitação/rejeição (contra 0
+  e 2). A reexecução do `fifo` reproduziu a linha de base da Parte 2 (38–2.097
+  contra 40–1.827 pares invertidos; 0–33 contra 2–33 divergências), o que mostra
+  que a diferença em relação ao `total` vem da política de entrega, e não da
+  infraestrutura.
+- **Custo em mensagens:** cada operação gera $N = 6$ `DATA` e $N^2 = 36$
+  `ORDER_ACK`, e 18 desses 36 cruzam o continente. Na rodada de 200 ops foram
+  7.200 `DATA` + 43.200 `ORDER_ACK` = 50.400 pacotes confiáveis, **7× o `fifo`**
+  (7.200). Somando os ACKs de transporte, foram ~101 mil datagramas UDP contra
+  ~14,5 mil. Como a rede da AWS não perdeu pacotes, houve 0 retransmissões, e
+  `fifo_held = 0` em todas as réplicas: nenhum pacote de um mesmo remetente
+  chegou fora de ordem, ao contrário dos testes locais com jitter e perda, em que
+  o buffer `fseq` precisou reordenar centenas de pacotes.
+- **Latência:** o tempo de rodada ficou praticamente igual ao do `fifo`
+  (diferenças entre −0,6 s e +0,2 s, sem tendência; 12,2 s × 12,3 s com 200 ops).
+  Esse tempo é dominado pelo intervalo de 10–100 ms entre os envios de cada
+  agência, e a coleta de `ORDER_ACK`s acontece em paralelo aos envios. O custo
+  aparece no **atraso de entrega de cada operação**: a agência de origem e as
+  demais da mesma região, que no `fifo` aplicavam a operação em ~0 ms, passam a
+  esperar o `ORDER_ACK` das réplicas da outra costa, ou seja, pelo menos ~1 RTT
+  inter-regional (~63 ms). O pico de 8 a 15 operações aguardando na fila de
+  prioridade é coerente com esse atraso: pela Lei de Little, ~109 ops/s × ~0,063 s
+  ≈ 7 operações em espera, em média. O coordenador mede apenas o tempo total da
+  rodada.
 
 ---
 
@@ -426,15 +489,17 @@ Os experimentos confirmam que a coordenação por ordenação total de Lamport
 cenários testados:
 
 - Em **100% das rodadas com `DELIVERY_ORDER=total`** (incluindo latência
-  variável, 20% e 30% de perda de pacotes, rajada de envios e grupos de 6
-  réplicas), todas as réplicas encerraram com **1 único digest (`CONSISTENT`)**,
-  **0 contas divergentes**, **0 operações com divergência de aceitação/rejeição**
-  e **0 pares invertidos**.
+  variável, 20% e 30% de perda de pacotes, rajada de envios, grupos de 6
+  réplicas e as 6 rodadas multi-região na AWS, com até 1.200 operações), todas as
+  réplicas encerraram com **1 único digest (`CONSISTENT`)**, **0 contas
+  divergentes**, **0 operações com divergência de aceitação/rejeição** e **0
+  pares invertidos**.
 - Sob as mesmas condições e mesma semente (`WORKLOAD_SEED=7`), a política `fifo`
   divergiu em **todas** as rodadas com latência ou perda, chegando a **6 estados
   distintos em 6 réplicas**, **10 de 10 contas divergentes** e até **7 operações
-  aceitas em uma agência e rejeitadas em outra** (por exemplo, a conta 1 variou
-  de R\$ 595,43 a R\$ 1482,61 entre agências no cenário de 6 réplicas!).
+  aceitas em uma agência e rejeitadas em outra** localmente (por exemplo, a conta
+  1 variou de R\$ 595,43 a R\$ 1482,61 entre agências no cenário de 6 réplicas!)
+  e até **33 na AWS**.
 
 ### 2. Consistência real vs. consistência por coincidência
 
@@ -500,6 +565,9 @@ Lamport (Cap. 5):
     para `270 DATA + 810 ORDER_ACK = 1.080` (**4×** mais tráfego confiável).
   - Com **$N = 6$** (180 ops): os pacotes confiáveis subiram de `1.080` (`fifo`)
     para `1.080 DATA + 6.480 ORDER_ACK = 7.560` (**7×** mais tráfego confiável).
+  - Na **AWS** ($N = 6$, 1.200 ops, `us-east-1` × `us-west-2`): `7.200 DATA +
+    43.200 ORDER_ACK = 50.400` pacotes confiáveis (**7×**), metade dos
+    `ORDER_ACK`s cruzando o continente; sem perda na rede, 0 retransmissões.
   - Sob **20% de perda** ($N = 3$): como os `ORDER_ACK`s também sofrem perda e
     precisam ser retransmitidos, as retransmissões saltaram de `182` para `616`
     (**3,4×**) e o tempo de rodada aumentou de `3,0 s` para `4,6 s` (**+53%**).

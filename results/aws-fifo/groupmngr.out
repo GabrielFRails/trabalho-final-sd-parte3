@@ -1,0 +1,56 @@
+22:59:40.296 Group Manager gRPC listening on 0.0.0.0:5680
+22:59:44.235 Registered peer 0: ('44.192.17.213', 6789, 5679)
+22:59:46.559 Registered peer 1: ('100.49.45.110', 6789, 5679)
+22:59:49.341 Registered peer 2: ('98.80.73.144', 6789, 5679)
+22:59:52.710 Registered peer 3: ('52.11.229.56', 6789, 5679)
+22:59:56.192 Registered peer 4: ('52.12.8.49', 6789, 5679)
+22:59:59.807 Registered peer 5: ('52.32.92.212', 6789, 5679)
+23:00:03.395 List of peers sent: [0, 1, 2, 3, 4, 5]
+23:00:05.941 List of peers sent: [0, 1, 2, 3, 4, 5]
+23:00:08.905 List of peers sent: [0, 1, 2, 3, 4, 5]
+23:00:08.916 List of peers sent: [0, 1, 2, 3, 4, 5]
+23:00:08.918 List of peers sent: [0, 1, 2, 3, 4, 5]
+23:00:08.918 List of peers sent: [0, 1, 2, 3, 4, 5]
+23:00:09.228 List of peers sent: [0, 1, 2, 3, 4, 5]
+23:00:09.235 List of peers sent: [0, 1, 2, 3, 4, 5]
+23:00:09.244 List of peers sent: [0, 1, 2, 3, 4, 5]
+23:00:10.046 List of peers sent: [0, 1, 2, 3, 4, 5]
+23:00:10.079 List of peers sent: [0, 1, 2, 3, 4, 5]
+23:00:10.110 List of peers sent: [0, 1, 2, 3, 4, 5]
+23:00:10.143 List of peers sent: [0, 1, 2, 3, 4, 5]
+23:00:10.426 List of peers sent: [0, 1, 2, 3, 4, 5]
+23:00:10.433 List of peers sent: [0, 1, 2, 3, 4, 5]
+23:00:10.444 List of peers sent: [0, 1, 2, 3, 4, 5]
+23:00:11.692 List of peers sent: [0, 1, 2, 3, 4, 5]
+23:00:11.799 List of peers sent: [0, 1, 2, 3, 4, 5]
+23:00:11.800 List of peers sent: [0, 1, 2, 3, 4, 5]
+23:00:11.802 List of peers sent: [0, 1, 2, 3, 4, 5]
+23:00:12.026 List of peers sent: [0, 1, 2, 3, 4, 5]
+23:00:12.099 List of peers sent: [0, 1, 2, 3, 4, 5]
+23:00:12.118 List of peers sent: [0, 1, 2, 3, 4, 5]
+23:00:14.349 List of peers sent: [0, 1, 2, 3, 4, 5]
+23:00:14.400 List of peers sent: [0, 1, 2, 3, 4, 5]
+23:00:14.433 List of peers sent: [0, 1, 2, 3, 4, 5]
+23:00:14.452 List of peers sent: [0, 1, 2, 3, 4, 5]
+23:00:14.722 List of peers sent: [0, 1, 2, 3, 4, 5]
+23:00:14.737 List of peers sent: [0, 1, 2, 3, 4, 5]
+23:00:14.738 List of peers sent: [0, 1, 2, 3, 4, 5]
+23:00:18.251 List of peers sent: [0, 1, 2, 3, 4, 5]
+23:00:18.304 List of peers sent: [0, 1, 2, 3, 4, 5]
+23:00:18.337 List of peers sent: [0, 1, 2, 3, 4, 5]
+23:00:18.337 List of peers sent: [0, 1, 2, 3, 4, 5]
+23:00:18.625 List of peers sent: [0, 1, 2, 3, 4, 5]
+23:00:18.632 List of peers sent: [0, 1, 2, 3, 4, 5]
+23:00:18.643 List of peers sent: [0, 1, 2, 3, 4, 5]
+23:00:25.412 List of peers sent: [0, 1, 2, 3, 4, 5]
+23:00:25.436 List of peers sent: [0, 1, 2, 3, 4, 5]
+23:00:25.436 List of peers sent: [0, 1, 2, 3, 4, 5]
+23:00:25.438 List of peers sent: [0, 1, 2, 3, 4, 5]
+23:00:25.772 List of peers sent: [0, 1, 2, 3, 4, 5]
+23:00:25.774 List of peers sent: [0, 1, 2, 3, 4, 5]
+23:00:25.842 List of peers sent: [0, 1, 2, 3, 4, 5]
+23:00:38.216 List of peers sent: [0, 1, 2, 3, 4, 5]
+23:00:38.303 Unregistered peer 2: ('98.80.73.144', 6789, 5679)
+23:00:38.304 Unregistered peer 0: ('44.192.17.213', 6789, 5679)
+23:00:38.305 Unregistered peer 1: ('100.49.45.110', 6789, 5679)
+23:00:38.505 Stopping Group Manager.
