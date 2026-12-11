@@ -1,0 +1,13 @@
+timestamp=aws-fifo
+server_region=us-east-1
+server_ip=44.220.174.152
+us_east_1_replicas=44.192.17.213 100.49.45.110 98.80.73.144
+us_west_2_replicas=52.11.229.56 52.12.8.49 52.32.92.212
+rounds=5 10 30 50 100 200
+workload_seed=7
+udp_retransmit_timeout=0.3
+udp_loss_rate=0.0
+peer_send_ms=10-100
+bank_accounts=10
+bank_initial_cents=100000
+delivery_order=fifo
