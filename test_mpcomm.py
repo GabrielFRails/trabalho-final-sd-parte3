@@ -1,7 +1,8 @@
 """Testes automáticos.  Rodar com:  python3 -m unittest -v
 
 - transporte (Parte 1b): canal confiável, perda, duplicatas;
-- grupo: ordenação FIFO, fim da rodada, atraso emulado;
+- grupo (Partes 1b e 3): ordenação FIFO, ordem total de Lamport (Cap. 5),
+  fim da rodada, atraso emulado;
 - aplicação (Parte 2): banco, gerador de carga, métricas do coordenador e
   argumentos do bankClient.
 
@@ -28,8 +29,8 @@ from coordinator import (
     fifo_violations,
     order_difference,
 )
-from groupComm import FifoDelivery, GroupChannel
-from reliableUDP import DATA, READY, STOP, ReliableChannel
+from groupComm import FifoDelivery, GroupChannel, TotalOrderDelivery, make_policy
+from reliableUDP import DATA, ORDER_ACK, READY, STOP, ReliableChannel
 from workload import Workload
 
 
@@ -117,6 +118,12 @@ class DecodeTest(unittest.TestCase):
             b'{"t":"OUTRO","exp":1,"src":0,"seq":0,"dst":0}',
             b'{"t":"DATA","exp":1,"src":0,"seq":0,"dst":0,"body":[1]}',
             b'{"t":"READY","exp":1,"src":0,"seq":0,"dst":0,"body":{}}',
+            b'{"t":"DATA","exp":1,"src":0,"seq":0,"dst":0,"ts":true}',
+            b'{"t":"DATA","exp":1,"src":0,"seq":0,"dst":0,"ts":-1}',
+            b'{"t":"DATA","exp":1,"src":0,"seq":0,"dst":0,"orig_src":0}',
+            b'{"t":"READY","exp":1,"src":0,"seq":0,"dst":0,"ts":1}',
+            b'{"t":"ORDER_ACK","exp":1,"src":0,"seq":0,"dst":0,"ts":1,"fseq":0,"orig_src":0}',
+            b'{"t":"ORDER_ACK","exp":1,"src":0,"seq":0,"dst":0,"ts":1,"fseq":0,"orig_src":0,"orig_seq":0,"body":{}}',
         ]
         for raw in invalid:
             with self.subTest(raw=raw):
@@ -130,6 +137,19 @@ class DecodeTest(unittest.TestCase):
         packet = {"t": DATA, "exp": 1, "src": 0, "seq": 3, "dst": 2,
                   "body": {"op": "DEPOSIT", "account": 1, "amount": 500}}
         self.assertEqual(reliableUDP.decode(reliableUDP.encode(packet)), packet)
+
+    def test_round_trip_total_order_packets(self):
+        data_pkt = {"t": DATA, "exp": 1, "src": 0, "seq": 3, "dst": 2,
+                    "ts": 5, "fseq": 7,
+                    "body": {"op": "INTEREST", "basis_points": 100}}
+        ack_pkt = {"t": ORDER_ACK, "exp": 1, "src": 2, "seq": 4, "dst": 0,
+                   "ts": 7, "fseq": 9, "orig_src": 0, "orig_seq": 3}
+        t_ack = {"t": "ACK", "exp": 1, "src": 0, "seq": 4, "dst": 0,
+                 "ack_t": ORDER_ACK}
+        for packet in (data_pkt, ack_pkt, t_ack):
+            with self.subTest(packet=packet):
+                self.assertEqual(reliableUDP.decode(reliableUDP.encode(packet)),
+                                 packet)
 
 
 class ReliableChannelTest(unittest.TestCase):
@@ -329,6 +349,326 @@ class GroupChannelTest(unittest.TestCase):
         group.finish()
         with self.assertRaises(RuntimeError):
             group.multicast({"op": "DEPOSIT"})
+
+
+def _data_pkt(src, seq, ts, fseq, body=None):
+    pkt = {"t": DATA, "exp": 1, "src": src, "seq": seq, "dst": 0,
+           "ts": ts, "fseq": fseq}
+    if body is not None:
+        pkt["body"] = body
+    return pkt
+
+
+def _order_ack_pkt(src, seq, ts, fseq, orig_src, orig_seq):
+    return {"t": ORDER_ACK, "exp": 1, "src": src, "seq": seq, "dst": 0,
+            "ts": ts, "fseq": fseq, "orig_src": orig_src, "orig_seq": orig_seq}
+
+
+class TotalOrderDeliveryTest(unittest.TestCase):
+    """Ordem total com relógios lógicos de Lamport (Cap. 5)."""
+
+    def test_make_policy_validation(self):
+        self.assertIsInstance(make_policy("total", 0, [0, 1]), TotalOrderDelivery)
+        self.assertIsInstance(make_policy("FIFO", 0, [0, 1]), FifoDelivery)
+        with self.assertRaises(ValueError):
+            make_policy("causal", 0, [0, 1])
+
+    def test_lamport_clock_rules_on_send_and_receive(self):
+        policy = TotalOrderDelivery(my_id=1, member_ids=[0, 1])
+        self.assertEqual(policy.on_send(1, 0), {"ts": 1, "fseq": 0})
+        self.assertEqual(policy.clock, 1)
+
+        # Recebe DATA com ts=10 -> clock = max(1, 10) + 1 = 11;
+        # emite ORDER_ACK com clock = 12 e fseq = 1.
+        ready, outgoing = policy.on_packet(_data_pkt(0, 0, ts=10, fseq=0,
+                                                     body={"x": 1}))
+        self.assertEqual(ready, [])
+        self.assertEqual(policy.clock, 12)
+        self.assertEqual(len(outgoing), 1)
+        out_type, out_seq, out_body, out_extra = outgoing[0]
+        self.assertEqual((out_type, out_seq, out_body), (ORDER_ACK, 0, None))
+        self.assertEqual(out_extra,
+                         {"ts": 12, "fseq": 1, "orig_src": 0, "orig_seq": 0})
+
+    def test_tie_breaking_by_sender_id_and_wait_for_all_acks(self):
+        # Duas mensagens concorrentes com mesmo ts=1 (src=0 e src=1) chegam em
+        # ordens opostas em duas réplicas; ambas devem entregar (0,0) antes de (1,0).
+        p0 = TotalOrderDelivery(my_id=0, member_ids=[0, 1])
+        p1 = TotalOrderDelivery(my_id=1, member_ids=[0, 1])
+
+        m0 = _data_pkt(0, 0, ts=1, fseq=0, body={"m": 0})
+        m1 = _data_pkt(1, 0, ts=1, fseq=0, body={"m": 1})
+
+        # p0 recebe m0 depois m1; p1 recebe m1 depois m0.
+        r0, out0_a = p0.on_packet(m0)
+        r0b, out0_b = p0.on_packet(m1)
+        self.assertEqual(r0 + r0b, [])
+
+        r1, out1_a = p1.on_packet(m1)
+        r1b, out1_b = p1.on_packet(m0)
+        self.assertEqual(r1 + r1b, [])
+
+        # Converte outgoing em pacotes recebidos (cada remetente com seus fseqs).
+        acks_from_0 = [
+            _order_ack_pkt(0, seq, extra["ts"], extra["fseq"] + 1,
+                           extra["orig_src"], extra["orig_seq"])
+            for _, seq, _, extra in (out0_a + out0_b)
+        ]
+        acks_from_1 = [
+            _order_ack_pkt(1, seq, extra["ts"], extra["fseq"] + 1,
+                           extra["orig_src"], extra["orig_seq"])
+            for _, seq, _, extra in (out1_a + out1_b)
+        ]
+
+        delivered_0, delivered_1 = [], []
+        # Entrega os ACKs em ordens diferentes nas duas réplicas.
+        for pkt in acks_from_1 + acks_from_0:
+            ready, out = p0.on_packet(pkt)
+            self.assertEqual(out, [])
+            delivered_0.extend(ready)
+        for pkt in acks_from_0 + acks_from_1:
+            ready, out = p1.on_packet(pkt)
+            self.assertEqual(out, [])
+            delivered_1.extend(ready)
+
+        expected = [(0, 0, {"m": 0}), (1, 0, {"m": 1})]
+        self.assertEqual(delivered_0, expected)
+        self.assertEqual(delivered_1, expected)
+        self.assertEqual(p0.delivered_count(0), 1)
+        self.assertEqual(p0.delivered_count(1), 1)
+
+    def test_order_ack_before_its_own_data_still_delivers(self):
+        p2 = TotalOrderDelivery(my_id=2, member_ids=[0, 1, 2])
+        # p1 já viu DATA(0,0) e enviou ORDER_ACK (fseq=0 de p1) antes de DATA(0,0) chegar em p2.
+        ready, out = p2.on_packet(_order_ack_pkt(1, 0, ts=3, fseq=0,
+                                                 orig_src=0, orig_seq=0))
+        self.assertEqual((ready, out), ([], []))
+
+        # Agora chega DATA(0,0) (fseq=0 de p0) em p2.
+        ready, out = p2.on_packet(_data_pkt(0, 0, ts=1, fseq=0, body={"ok": 1}))
+        self.assertEqual(ready, [])
+        self.assertEqual(len(out), 1)
+        _, ack_seq, _, extra = out[0]
+
+        # Chega ORDER_ACK de p0 (fseq=1 de p0): ainda falta p2.
+        ready, _ = p2.on_packet(_order_ack_pkt(0, 0, ts=2, fseq=1,
+                                               orig_src=0, orig_seq=0))
+        self.assertEqual(ready, [])
+
+        # Chega o próprio ORDER_ACK de p2 -> entrega!
+        ready, _ = p2.on_packet(_order_ack_pkt(2, ack_seq, extra["ts"],
+                                               extra["fseq"], 0, 0))
+        self.assertEqual(ready, [(0, 0, {"ok": 1})])
+
+    def test_fifo_reordering_regression_ack_before_earlier_data(self):
+        # Regressão crítica: sem fila FIFO unificada por remetente, um ORDER_ACK
+        # de P0 para m1 (ts=2) chegando antes de um DATA anterior m0 (ts=1) de P0
+        # causaria entrega prematura de m1 antes de m0 em P2, violando ordem total.
+        p2 = TotalOrderDelivery(my_id=2, member_ids=[0, 1, 2])
+
+        # P2 recebe m1=(1,0, ts=2, fseq=0) e gera seu próprio ORDER_ACK para m1.
+        ready, out_m1 = p2.on_packet(_data_pkt(1, 0, ts=2, fseq=0, body={"m": 1}))
+        self.assertEqual(ready, [])
+        _, s2, _, e2 = out_m1[0]
+
+        # P2 recebe ORDER_ACK(m1) de P1 (fseq=1) e de si mesmo (fseq=0).
+        ready, _ = p2.on_packet(_order_ack_pkt(1, 0, ts=4, fseq=1,
+                                               orig_src=1, orig_seq=0))
+        self.assertEqual(ready, [])
+        ready, _ = p2.on_packet(_order_ack_pkt(2, s2, e2["ts"], e2["fseq"],
+                                               orig_src=1, orig_seq=0))
+        self.assertEqual(ready, [])
+
+        # Chega ORDER_ACK(m1) de P0 com fseq=1 ANTES de m0 (fseq=0, ts=1) de P0!
+        # Deve ficar retido no buffer FIFO de P0; m1 NÃO pode ser entregue ainda.
+        ready, _ = p2.on_packet(_order_ack_pkt(0, 0, ts=3, fseq=1,
+                                               orig_src=1, orig_seq=0))
+        self.assertEqual(ready, [])
+        self.assertEqual(p2.fifo_held_count, 1)
+
+        # Agora chega o DATA atrasado m0=(0,0, ts=1, fseq=0) de P0!
+        # Ele entra na frente de m1 na fila de prioridade e gera ORDER_ACK para m0.
+        ready, out_m0 = p2.on_packet(_data_pkt(0, 0, ts=1, fseq=0, body={"m": 0}))
+        self.assertEqual(ready, [])
+        self.assertEqual(len(out_m0), 1)
+        _, s2_m0, _, e2_m0 = out_m0[0]
+
+        # Chegam os ORDER_ACKs de m0 de P0 (fseq=2), P1 (fseq=2) e P2.
+        ready, _ = p2.on_packet(_order_ack_pkt(0, 1, ts=5, fseq=2,
+                                               orig_src=0, orig_seq=0))
+        self.assertEqual(ready, [])
+        ready, _ = p2.on_packet(_order_ack_pkt(1, 1, ts=6, fseq=2,
+                                               orig_src=0, orig_seq=0))
+        self.assertEqual(ready, [])
+        ready, _ = p2.on_packet(_order_ack_pkt(2, s2_m0, e2_m0["ts"],
+                                               e2_m0["fseq"], 0, 0))
+        # m0 (ts=1) sai PRIMEIRO e libera m1 (ts=2) logo em seguida!
+        self.assertEqual(ready, [(0, 0, {"m": 0}), (1, 0, {"m": 1})])
+
+    def test_delayed_order_ack_releasing_held_data_emits_outgoing_ack(self):
+        # fseq=1 (DATA) de P1 chega antes de fseq=0 (ORDER_ACK) de P1.
+        p0 = TotalOrderDelivery(my_id=0, member_ids=[0, 1])
+        ready, out = p0.on_packet(_data_pkt(1, 0, ts=5, fseq=1, body={"x": 9}))
+        self.assertEqual((ready, out), ([], []))
+        self.assertEqual(p0.fifo_held_count, 1)
+
+        # Quando fseq=0 (ORDER_ACK) chega, o DATA retido em fseq=1 é processado
+        # na mesma chamada e deve emitir o ORDER_ACK correspondente.
+        ready, out = p0.on_packet(_order_ack_pkt(1, 0, ts=3, fseq=0,
+                                                 orig_src=0, orig_seq=0))
+        self.assertEqual(ready, [])
+        self.assertEqual(len(out), 1)
+        self.assertEqual(out[0][0], ORDER_ACK)
+        self.assertEqual(out[0][3]["orig_src"], 1)
+        self.assertEqual(out[0][3]["orig_seq"], 0)
+
+    def test_single_member_group(self):
+        p0 = TotalOrderDelivery(my_id=0, member_ids=[0])
+        meta = p0.on_send(0, 0)
+        ready, out = p0.on_packet(_data_pkt(0, 0, meta["ts"], meta["fseq"],
+                                            body={"solo": True}))
+        self.assertEqual(ready, [])
+        self.assertEqual(len(out), 1)
+        _, ack_seq, _, extra = out[0]
+        ready, out2 = p0.on_packet(_order_ack_pkt(0, ack_seq, extra["ts"],
+                                                  extra["fseq"], 0, 0))
+        self.assertEqual(out2, [])
+        self.assertEqual(ready, [(0, 0, {"solo": True})])
+
+
+class TotalOrderIntegrationTest(unittest.TestCase):
+    """Integração no loopback com sockets reais, atraso, jitter, perda e Bank."""
+
+    def _make_cluster(self, n_members, *, loss_rate, delay_ms, jitter_ms):
+        sockets = []
+        for _ in range(n_members):
+            sock = socket(AF_INET, SOCK_DGRAM)
+            sock.bind(("127.0.0.1", 0))
+            sock.settimeout(0.05)
+            sockets.append(sock)
+        members = [{"id": i, "host": "127.0.0.1",
+                    "udp_port": sock.getsockname()[1]}
+                   for i, sock in enumerate(sockets)]
+        member_ids = [m["id"] for m in members]
+        banks = {i: Bank(10, 100_000) for i in range(n_members)}
+        applied = {i: [] for i in range(n_members)}
+
+        def make_deliver(idx):
+            def _deliver(src, seq, body):
+                res = banks[idx].apply(body)
+                applied[idx].append((src, seq, res.accepted))
+            return _deliver
+
+        groups = [
+            GroupChannel(
+                sock, i, 1, members, make_deliver(i),
+                policy=TotalOrderDelivery(i, member_ids),
+                loss_rate=loss_rate, retransmit_timeout=0.02,
+                delay_ms=delay_ms, jitter_ms=jitter_ms,
+            )
+            for i, sock in enumerate(sockets)
+        ]
+        return sockets, groups, banks, applied
+
+    def test_three_replicas_bank_consistent_under_delay_jitter_and_loss(self):
+        n_members, n_ops = 3, 25
+        sockets, groups, banks, applied = self._make_cluster(
+            n_members, loss_rate=0.3, delay_ms=10, jitter_ms=40,
+        )
+        try:
+            for group in groups:
+                group.channel._random.seed(100 + group.my_id)
+                group.start()
+            for group in groups:
+                group.announce()
+            for group in groups:
+                self.assertTrue(group.handshake_complete.wait(10))
+
+            # Cada réplica envia sua carga concorrentemente em sua própria thread.
+            def send_workload(group):
+                wl = Workload(seed=7, branch_id=group.my_id, n_accounts=10)
+                for _ in range(n_ops):
+                    group.multicast(wl.next_command())
+                group.finish()
+
+            threads = [threading.Thread(target=send_workload, args=(g,))
+                       for g in groups]
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join(timeout=15)
+
+            for group in groups:
+                self.assertTrue(group.delivery_complete.wait(25))
+                self.assertTrue(group.wait_until_acked(25))
+            stats = [group.stats() for group in groups]
+        finally:
+            for group, sock in zip(groups, sockets):
+                group.close()
+                sock.close()
+
+        total_ops = n_members * n_ops
+        expected_ids = {(s, n) for s in range(n_members) for n in range(n_ops)}
+        ref_order = [(s, n) for s, n, _ in applied[0]]
+        ref_outcomes = applied[0]
+
+        for i in range(n_members):
+            with self.subTest(branch=i):
+                order_i = [(s, n) for s, n, _ in applied[i]]
+                self.assertEqual(len(order_i), total_ops)
+                self.assertEqual(set(order_i), expected_ids)
+                self.assertEqual(fifo_violations(order_i), 0)
+                # Ordem global EXATAMENTE idêntica (0 inversões) e mesmas decisões.
+                self.assertEqual(order_difference(ref_order, order_i),
+                                 (None, 0, total_ops * (total_ops - 1) // 2))
+                self.assertEqual(applied[i], ref_outcomes)
+                self.assertEqual(banks[i].digest(), banks[0].digest())
+
+        self.assertEqual(
+            divergent_accounts({i: banks[i].snapshot() for i in range(n_members)}),
+            [],
+        )
+        # Cada operação gera N pacotes DATA e N² pacotes ORDER_ACK no grupo.
+        self.assertEqual(sum(s.data_sent for s in stats), total_ops * n_members)
+        self.assertEqual(sum(s.order_acks_sent for s in stats),
+                         total_ops * n_members * n_members)
+        # A perda de 30% realmente foi exercitada e recuperada sem violar ordem.
+        self.assertGreater(sum(s.retransmissions for s in stats), 0)
+        self.assertGreater(sum(s.duplicates for s in stats), 0)
+        self.assertEqual(sum(s.gave_up for s in stats), 0)
+
+    def test_concurrent_deposit_and_interest_are_consistent(self):
+        # Exemplo clássico do livro (Cap. 5): depósito de R$ 100 e juros de 1%
+        # enviados simultaneamente sob jitter alto devem convergir para o mesmo saldo.
+        sockets, groups, banks, applied = self._make_cluster(
+            3, loss_rate=0.0, delay_ms=20, jitter_ms=50,
+        )
+        try:
+            for group in groups:
+                group.channel._random.seed(200 + group.my_id)
+                group.start()
+            for group in groups:
+                group.announce()
+            for group in groups:
+                self.assertTrue(group.handshake_complete.wait(10))
+
+            groups[0].multicast(deposit(3, 10_000))
+            groups[2].multicast(interest(100))
+            for group in groups:
+                group.finish()
+            for group in groups:
+                self.assertTrue(group.delivery_complete.wait(10))
+                self.assertTrue(group.wait_until_acked(10))
+        finally:
+            for group, sock in zip(groups, sockets):
+                group.close()
+                sock.close()
+
+        self.assertEqual({banks[i].digest() for i in range(3)},
+                         {banks[0].digest()})
+        self.assertIn(banks[0].balance(3), (111_000, 111_100))
+        self.assertEqual(applied[0], applied[1])
+        self.assertEqual(applied[0], applied[2])
 
 
 def deposit(account, amount):
