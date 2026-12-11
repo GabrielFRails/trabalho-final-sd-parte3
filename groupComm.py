@@ -9,15 +9,17 @@ Camadas de um processo (de baixo para cima):
 ``GroupChannel`` não sabe o que as mensagens significam: recebe um ``body``
 (objeto JSON) da aplicação, faz multicast e chama ``deliver(src, seq, body)``
 quando a ``DeliveryPolicy`` libera a mensagem. A política é a única parte que
-decide a ordem. Esta parte do trabalho usa ``FifoDelivery``; uma política de
-ordem total (Parte 3) implementa a mesma interface.
+decide a ordem: ``FifoDelivery`` (Parte 1b/2, apenas FIFO por remetente) ou
+``TotalOrderDelivery`` (Parte 3, ordem total com relógios lógicos de Lamport,
+Cap. 5).
 """
 
+import heapq
 import logging
 import threading
 
 import reliableUDP
-from reliableUDP import DATA, READY, STOP
+from reliableUDP import DATA, ORDER_ACK, READY, STOP
 
 log = logging.getLogger(__name__)
 
@@ -28,13 +30,33 @@ _POLL = 0.1
 class DeliveryPolicy:
     """Decide quando uma mensagem recebida pode ser entregue à aplicação.
 
-    ``on_receive`` é chamado uma única vez por mensagem (o canal confiável já
-    descartou as duplicatas) e devolve a lista de mensagens que podem ser
-    entregues agora, na ordem de entrega: ``[(src, seq, body), ...]``.
+    Políticas passivas (como ``FifoDelivery``) só implementam ``on_receive``;
+    políticas ativas (como ``TotalOrderDelivery``) também sobrescrevem
+    ``on_send`` (para carimbar pacotes ``DATA`` antes do envio) e ``on_packet``
+    (para processar e emitir pacotes de controle como ``ORDER_ACK``).
     """
+
+    name = "custom"
+
+    def on_send(self, src, seq):
+        """Campos extras a anexar ao pacote DATA antes do envio, ou None."""
+        return None
 
     def on_receive(self, src, seq, body):
         raise NotImplementedError
+
+    def on_packet(self, packet):
+        """Processa um pacote DATA ou de controle vindo do canal confiável.
+
+        Devolve ``(ready, outgoing)``:
+        - ``ready``: lista de ``(src, seq, body)`` na ordem de entrega;
+        - ``outgoing``: lista de ``(packet_type, seq, body, extra)`` a enviar
+          por multicast pelo ``GroupChannel``.
+        """
+        if packet["t"] == DATA:
+            return self.on_receive(packet["src"], packet["seq"],
+                                   packet.get("body")), []
+        return [], []
 
     def delivered_count(self, src):
         """Quantas mensagens de ``src`` já foram entregues."""
@@ -53,6 +75,8 @@ class FifoDelivery(DeliveryPolicy):
     Remetentes diferentes são independentes: FIFO não define como intercalar
     mensagens de agências diferentes, e é isso que permite a divergência.
     """
+
+    name = "fifo"
 
     def __init__(self):
         self._held = {}       # remetente -> {seq: body} esperando na fila
@@ -76,6 +100,153 @@ class FifoDelivery(DeliveryPolicy):
 
     def delivered_count(self, src):
         return self._delivered.get(src, 0)
+
+
+class TotalOrderDelivery(DeliveryPolicy):
+    """Multicast totalmente ordenado com relógios lógicos de Lamport (Cap. 5).
+
+    Mantém:
+    - um relógio lógico ``clock`` (inicializado em 0);
+    - uma fila FIFO unificada por remetente (indexada por ``fseq``) para
+      pacotes ``DATA`` e ``ORDER_ACK``, satisfazendo a premissa de canais FIFO
+      do algoritmo de Lamport mesmo sobre o ``ReliableChannel`` (que entrega
+      pacotes retransmitidos fora de ordem);
+    - uma fila de prioridade (hold-back queue) ordenada por ``(ts, src, seq)``;
+    - o conjunto de membros que já confirmaram (``ORDER_ACK``) cada ``DATA``.
+
+    Uma mensagem no topo da fila de prioridade só é entregue quando foi
+    confirmada por **todos** os membros do grupo. Como o ``ORDER_ACK`` de cada
+    membro carrega ``ts > ts_msg`` e chega pela fila FIFO unificada daquele
+    membro, nenhum outro membro pode ter em trânsito uma mensagem anterior com
+    carimbo menor. Assim, todas as réplicas entregam exatamente a mesma
+    sequência global de operações.
+    """
+
+    name = "total"
+
+    def __init__(self, my_id, member_ids):
+        self.my_id = my_id
+        self.member_ids = frozenset(member_ids)
+        self.clock = 0
+        self._next_fseq = 0
+        self._next_ack_seq = 0
+        self._fifo_held = {}       # src -> {fseq: packet}
+        self._fifo_expected = {}   # src -> próximo fseq esperado
+        self._queue = []           # min-heap de (ts, src, seq, body)
+        self._acks = {}            # (orig_src, orig_seq) -> set(ack_src)
+        self._delivered = {}       # orig_src -> quantidade entregue
+        self.held_count = 0        # DATA enfileiradas na hold-back queue
+        self.fifo_held_count = 0   # pacotes retidos por reordenação FIFO
+        self.max_queue_size = 0    # pico da fila de prioridade
+
+    def on_send(self, src, seq):
+        """Incrementa o relógio lógico e carimba o DATA com ``(ts, fseq)``."""
+        self.clock += 1
+        fseq = self._next_fseq
+        self._next_fseq += 1
+        return {"ts": self.clock, "fseq": fseq}
+
+    def on_packet(self, packet):
+        kind = packet["t"]
+        if kind not in (DATA, ORDER_ACK):
+            return [], []
+        if "ts" not in packet or "fseq" not in packet:
+            log.warning("Ignoring %s from %s without Lamport fields (mixed "
+                        "delivery_order?)", kind, packet.get("src"))
+            return [], []
+
+        src = packet["src"]
+        fseq = packet["fseq"]
+        held = self._fifo_held.setdefault(src, {})
+        held[fseq] = packet
+        expected = self._fifo_expected.get(src, 0)
+        if fseq != expected:
+            self.fifo_held_count += 1
+            log.debug("%s fseq=%d from %s held in FIFO buffer (waiting for %d)",
+                      kind, fseq, src, expected)
+            return [], []
+
+        outgoing = []
+        while expected in held:
+            next_packet = held.pop(expected)
+            expected += 1
+            self._process_in_order(next_packet, outgoing)
+        self._fifo_expected[src] = expected
+
+        ready = self._drain_ready()
+        return ready, outgoing
+
+    def _process_in_order(self, packet, outgoing):
+        kind = packet["t"]
+        src = packet["src"]
+        ts = packet["ts"]
+        # Regra de Lamport na recepção: L_i <- max(L_i, ts) + 1.
+        self.clock = max(self.clock, ts) + 1
+
+        if kind == DATA:
+            seq = packet["seq"]
+            body = packet.get("body")
+            heapq.heappush(self._queue, (ts, src, seq, body))
+            if len(self._queue) > self.max_queue_size:
+                self.max_queue_size = len(self._queue)
+            self.held_count += 1
+            log.debug("queued DATA (%s,%s) ts=%d (clock=%d, queue=%d)",
+                      src, seq, ts, self.clock, len(self._queue))
+
+            # Multicast de ORDER_ACK para todo o grupo com L_i <- L_i + 1.
+            self.clock += 1
+            ack_seq = self._next_ack_seq
+            self._next_ack_seq += 1
+            fseq = self._next_fseq
+            self._next_fseq += 1
+            outgoing.append((
+                ORDER_ACK,
+                ack_seq,
+                None,
+                {
+                    "ts": self.clock,
+                    "fseq": fseq,
+                    "orig_src": src,
+                    "orig_seq": seq,
+                },
+            ))
+        elif kind == ORDER_ACK:
+            key = (packet["orig_src"], packet["orig_seq"])
+            self._acks.setdefault(key, set()).add(src)
+            log.debug("ORDER_ACK from %s for (%s,%s) ts=%d (acks=%d/%d)",
+                      src, key[0], key[1], ts,
+                      len(self._acks[key]), len(self.member_ids))
+
+    def _drain_ready(self):
+        ready = []
+        while self._queue:
+            ts, src, seq, body = self._queue[0]
+            key = (src, seq)
+            acks = self._acks.get(key)
+            if acks is None or not (self.member_ids <= acks):
+                break
+            heapq.heappop(self._queue)
+            self._acks.pop(key, None)
+            self._delivered[src] = self._delivered.get(src, 0) + 1
+            log.debug("delivering (%s,%s) ts=%d in total order (remaining=%d)",
+                      src, seq, ts, len(self._queue))
+            ready.append((src, seq, body))
+        return ready
+
+    def delivered_count(self, src):
+        return self._delivered.get(src, 0)
+
+
+def make_policy(order, my_id, member_ids):
+    """Cria a política de entrega configurada ('total' ou 'fifo')."""
+    normalized = order.strip().lower()
+    if normalized == "total":
+        return TotalOrderDelivery(my_id, member_ids)
+    if normalized == "fifo":
+        return FifoDelivery()
+    raise ValueError(
+        f"Unknown delivery order {order!r} (expected 'total' or 'fifo')"
+    )
 
 
 class GroupChannel:
@@ -166,9 +337,10 @@ class GroupChannel:
                 raise RuntimeError("the round is finishing")
             seq = self._next_seq
             self._next_seq += 1
+            extra = self.policy.on_send(self.my_id, seq)
             if before_send is not None:
                 before_send(seq)
-            self.channel.multicast(DATA, seq, body)
+            self.channel.multicast(DATA, seq, body, extra=extra)
             return seq
 
     def finish(self):
@@ -214,9 +386,13 @@ class GroupChannel:
                     and not self.handshake_complete.is_set()):
                 log.info("Received all %d handshakes.", len(self.member_ids))
                 self.handshake_complete.set()
-        elif kind == DATA:
-            for message in self.policy.on_receive(src, seq,
-                                                  packet.get("body")):
+        elif kind in (DATA, ORDER_ACK):
+            with self._send_lock:
+                ready, outgoing = self.policy.on_packet(packet)
+                for out_type, out_seq, out_body, out_extra in outgoing:
+                    self.channel.multicast(out_type, out_seq, out_body,
+                                           extra=out_extra)
+            for message in ready:
                 self.deliver(*message)
         elif kind == STOP:
             self._announced[src] = seq
@@ -227,7 +403,9 @@ class GroupChannel:
             return
         if len(self._announced) < len(self.member_ids):
             return
-        if all(self.policy.delivered_count(src) >= count
-               for src, count in self._announced.items()):
+        with self._send_lock:
+            done = all(self.policy.delivered_count(src) >= count
+                       for src, count in self._announced.items())
+        if done:
             log.info("All messages delivered.")
             self.delivery_complete.set()
