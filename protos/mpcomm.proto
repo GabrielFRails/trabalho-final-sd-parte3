@@ -99,6 +99,7 @@ message PeerStats {
   int32 acks_received = 5;
   int32 duplicates = 6;       // pacotes recebidos de novo e descartados
   int32 gave_up = 7;          // pacotes abandonados após UDP_MAX_RETRIES
+  int32 order_acks_sent = 8;  // confirmações lógicas de ordem total (ORDER_ACK)
 }
 
 // Estado final de uma réplica ao fim da rodada.
@@ -110,7 +111,8 @@ message StateReport {
   repeated int64 balances = 5;
   string digest = 6;
   PeerStats stats = 7;
-  int32 held = 8;                // mensagens que esperaram na fila FIFO
+  int32 held = 8;                // mensagens que esperaram na fila de espera
+  string delivery_order = 9;     // política de entrega: "total" ou "fifo"
 }
 
 service Coordinator {
