@@ -2,18 +2,24 @@
 
 Formato dos pacotes (JSON, um por datagrama):
 
-    {"t": "DATA",  "exp": 3, "src": 1, "seq": 7, "dst": 2, "body": {...}}
-    {"t": "ACK",   "exp": 3, "src": 2, "seq": 7, "dst": 2, "ack_t": "DATA"}
+    {"t": "DATA",      "exp": 3, "src": 1, "seq": 7, "dst": 2, "ts": 15, "fseq": 21, "body": {...}}
+    {"t": "ORDER_ACK", "exp": 3, "src": 2, "seq": 9, "dst": 0, "ts": 17, "fseq": 19, "orig_src": 1, "orig_seq": 7}
+    {"t": "ACK",       "exp": 3, "src": 2, "seq": 7, "dst": 2, "ack_t": "DATA"}
 
-- ``t``: tipo. READY (handshake), DATA (mensagem do experimento) e STOP
-  (fim dos envios; ``seq`` = quantidade de DATA enviadas) são confiáveis.
-  ACK confirma um deles e não é confirmado (senão haveria ACK de ACK).
+- ``t``: tipo. READY (handshake), DATA (mensagem do experimento), ORDER_ACK
+  (confirmação lógica de Lamport para ordem total) e STOP (fim dos envios;
+  ``seq`` = quantidade de DATA enviadas) são confiáveis. ACK confirma um deles
+  no transporte e não é confirmado (senão haveria ACK de ACK).
 - ``exp``: rodada (experiment_id). Pacotes de rodadas antigas são ignorados.
 - ``src``: id de quem enviou o datagrama.
 - ``seq``: número de sequência do remetente dentro do tipo.
 - ``dst``: índice do destinatário na lista de peers *de quem enviou*. O ACK
   devolve o mesmo valor, então o remetente sabe qual envio foi confirmado sem
   depender de o destinatário conhecer a própria posição nessa lista.
+- ``ts`` e ``fseq``: carimbo do relógio lógico de Lamport e sequência FIFO
+  unificada do remetente (opcionais em DATA; obrigatórios em ORDER_ACK).
+- ``orig_src`` e ``orig_seq``: remetente e sequência do DATA confirmado por
+  um ORDER_ACK.
 - ``body``: conteúdo da aplicação (objeto JSON), opcional e só no DATA. Este
   módulo não interpreta o conteúdo; no banco replicado, é o comando.
 
@@ -27,9 +33,9 @@ aplicação na primeira vez. Assim, a garantia "pelo menos uma vez" da
 retransmissão, somada ao descarte de duplicatas, resulta em cada mensagem
 entregue exatamente uma vez.
 
-Este módulo não ordena as mensagens: um DATA retransmitido chega depois de
-DATAs posteriores do mesmo remetente. A ordenação FIFO fica na camada acima,
-na política de entrega (``FifoDelivery``, em groupComm.py).
+Este módulo não ordena as mensagens: um pacote retransmitido chega depois de
+outros pacotes posteriores do mesmo remetente. A ordenação (FIFO ou ordem
+total de Lamport) fica na camada acima, na política de entrega (``groupComm.py``).
 
 Para testes locais, o envio pode ser atrasado (``delay_ms`` + até
 ``jitter_ms`` aleatórios por datagrama), o que emula a latência variável entre
@@ -48,13 +54,21 @@ from dataclasses import dataclass, replace
 DATA = "DATA"
 READY = "READY"
 STOP = "STOP"
+ORDER_ACK = "ORDER_ACK"
 ACK = "ACK"
-RELIABLE_TYPES = (DATA, READY, STOP)
+RELIABLE_TYPES = (DATA, READY, STOP, ORDER_ACK)
+
+_ORDER_FIELDS = ("ts", "fseq")
+_ORDER_ACK_FIELDS = ("ts", "fseq", "orig_src", "orig_seq")
 
 # Intervalo com que a thread de retransmissão verifica os prazos, em segundos.
 _TICK = 0.01
 # Limite do backoff exponencial: o prazo dobra a cada reenvio até este valor.
 MAX_RETRANSMIT_TIMEOUT = 0.5
+
+
+def _is_int(value):
+    return isinstance(value, int) and not isinstance(value, bool)
 
 
 def encode(packet):
@@ -65,16 +79,30 @@ def decode(raw):
     """Pacote decodificado, ou None se o datagrama for inválido."""
     try:
         packet = json.loads(raw.decode("utf-8"))
-        if packet["t"] not in RELIABLE_TYPES + (ACK,):
+        kind = packet["t"]
+        if kind not in RELIABLE_TYPES + (ACK,):
             return None
         for field in ("exp", "src", "seq", "dst"):
-            if not isinstance(packet[field], int):
+            if not _is_int(packet[field]):
                 return None
-        if packet["t"] == ACK and packet.get("ack_t") not in RELIABLE_TYPES:
+        if kind == ACK and packet.get("ack_t") not in RELIABLE_TYPES:
             return None
-        if "body" in packet and (packet["t"] != DATA
+        if "body" in packet and (kind != DATA
                                  or not isinstance(packet["body"], dict)):
             return None
+        if kind == ORDER_ACK:
+            for field in _ORDER_ACK_FIELDS:
+                if field not in packet or not _is_int(packet[field]) or packet[field] < 0:
+                    return None
+        elif kind == DATA:
+            if "orig_src" in packet or "orig_seq" in packet:
+                return None
+            for field in _ORDER_FIELDS:
+                if field in packet and (not _is_int(packet[field]) or packet[field] < 0):
+                    return None
+        else:
+            if any(field in packet for field in _ORDER_ACK_FIELDS):
+                return None
         return packet
     except (ValueError, KeyError, TypeError, AttributeError):
         return None
@@ -83,6 +111,7 @@ def decode(raw):
 @dataclass
 class ChannelStats:
     data_sent: int = 0
+    order_acks_sent: int = 0
     retransmissions: int = 0
     simulated_drops: int = 0
     acks_sent: int = 0
@@ -212,14 +241,16 @@ class ReliableChannel:
 
     # --- envio -------------------------------------------------------------
 
-    def multicast(self, packet_type, seq, body=None):
+    def multicast(self, packet_type, seq, body=None, extra=None):
         """Envia um pacote confiável a todos os peers (inclusive a si)."""
         for dst in range(len(self.addresses)):
-            self._send_reliable(dst, packet_type, seq, body)
+            self._send_reliable(dst, packet_type, seq, body, extra)
 
-    def _send_reliable(self, dst, packet_type, seq, body=None):
+    def _send_reliable(self, dst, packet_type, seq, body=None, extra=None):
         packet = {"t": packet_type, "exp": self.experiment_id,
                   "src": self.my_id, "seq": seq, "dst": dst}
+        if extra:
+            packet.update(extra)
         if body is not None:
             packet["body"] = body
         pending = _Pending(encode(packet), self.addresses[dst],
@@ -228,6 +259,8 @@ class ReliableChannel:
             self._pending[(dst, packet_type, seq)] = pending
             if packet_type == DATA:
                 self._stats.data_sent += 1
+            elif packet_type == ORDER_ACK:
+                self._stats.order_acks_sent += 1
         self._transmit(pending.raw, pending.addr)
 
     def _transmit(self, raw, addr):
