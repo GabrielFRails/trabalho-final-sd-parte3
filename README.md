@@ -506,22 +506,3 @@ Lamport (Cap. 5):
   - Sob **rajada** (`0 ms` entre envios, atraso 30–80 ms): o tempo de rodada
     subiu de `0,2 s` para `0,3 s` (**+50%**), refletindo o RTT adicional
     obrigatório para coletar os `ORDER_ACK`s antes da entrega.
-
----
-
-## Limitações e ponte para a Parte 4
-
-- **Overhead quadrático de mensagens ($O(N^2)$):** cada operação exige que
-  *todas* as réplicas façam multicast de `ORDER_ACK`. Em grupos maiores ou sob
-  redes com perda/alta latência, o tráfego de controle domina o canal.
-- **Latência de entrega limitada pela réplica mais lenta:** cada operação só é
-  entregue após o `ORDER_ACK` da agência mais distante (*head-of-line blocking*
-  no topo da fila de prioridade).
-- **Grupo estático e sem tolerância a falha de réplica durante a rodada:** a
-  queda de um membro exige abortar a rodada e reconfigurar o grupo.
-- **Próximo passo — Parte 4 (Cap. 7):** projetar um mecanismo de coordenação
-  mais leve que atinja a mesma consistência com **menos trocas de mensagens**
-  (por exemplo, protocolo baseado em **sequenciador / coordenador primário**,
-  reduzindo o custo de $O(N^2)$ para $O(N)$ mensagens por operação), utilizando
-  as métricas coletadas nesta Parte 3 (`DATA / ORDER_ACK`, retransmissões e
-  tempo de rodada) como referência direta de comparação.
