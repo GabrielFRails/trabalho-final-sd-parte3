@@ -27,7 +27,6 @@ eficácia e seu custo de comunicação.
 5. [Execução e configuração](#execução-e-configuração)
 6. [Resultados experimentais](#resultados-experimentais)
 7. [Considerações sobre garantia de consistência](#considerações-sobre-garantia-de-consistência)
-8. [Limitações e ponte para a Parte 4](#limitações-e-ponte-para-a-parte-4)
 
 ---
 
@@ -477,8 +476,7 @@ fila de prioridade é o `max_queue_size` de cada réplica, agrupado por região)
   inter-regional (~63 ms). O pico de 8 a 15 operações aguardando na fila de
   prioridade é coerente com esse atraso: pela Lei de Little, ~109 ops/s × ~0,063 s
   ≈ 7 operações em espera, em média. O coordenador mede apenas o tempo total da
-  rodada; medir a latência por operação é uma melhoria natural para a
-  comparação com a Parte 4.
+  rodada.
 
 ---
 
