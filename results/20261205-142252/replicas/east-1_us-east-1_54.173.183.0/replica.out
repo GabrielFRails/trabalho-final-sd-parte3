@@ -1,0 +1,161 @@
+Réplica divulgada como: 54.173.183.0 (UDP 6789, gRPC 5679)
+Servidor (Group Manager e coordenador): 54.209.83.210
+17:22:23.997 Replica gRPC listening on 0.0.0.0:5679
+17:22:23.997 Connecting to Group Manager gRPC...
+17:22:24.006 Registered as branch 1 (54.173.183.0, UDP 6789, gRPC 5679)
+17:22:24.006 Waiting for the coordinator to start a round...
+17:22:46.121 Round 1: branch 1, members [0, 1, 2, 3, 4, 5]
+17:22:46.288 Received all 6 handshakes.
+17:22:46.308 (1,0) WITHDRAW acc 8 181.00                  ok       balance 819.00
+17:22:46.320 (5,0) WITHDRAW acc 3 484.00                  ok       balance 516.00
+17:22:46.322 (0,0) INTEREST 1.36%                         ok       total 9461.94
+17:22:46.323 (2,0) DEPOSIT acc 9 322.00                   ok       balance 1335.60
+17:22:46.329 (4,0) DEPOSIT acc 0 173.00                   ok       balance 1186.60
+17:22:46.342 (4,1) TRANSFER acc 0 -> acc 3 398.00         ok       balances 788.60 / 921.01
+17:22:46.346 (2,1) DEPOSIT acc 4 271.00                   ok       balance 1284.60
+17:22:46.349 (3,0) DEPOSIT acc 1 253.00                   ok       balance 1266.60
+17:22:46.354 (4,2) TRANSFER acc 8 -> acc 5 675.00         ok       balances 155.13 / 1688.60
+17:22:46.359 (1,1) INTEREST 1.54%                         ok       total 10642.28
+17:22:46.371 (2,2) DEPOSIT acc 3 445.00                   ok       balance 1380.19
+17:22:46.380 (3,1) DEPOSIT acc 6 391.00                   ok       balance 1420.20
+17:22:46.382 (0,1) WITHDRAW acc 5 794.00                  ok       balance 920.60
+17:22:46.392 (5,1) TRANSFER acc 6 -> acc 2 478.00         ok       balances 942.20 / 1507.20
+17:22:46.417 (1,2) TRANSFER acc 1 -> acc 5 641.00         ok       balances 645.10 / 1561.60
+17:22:46.418 (5,2) WITHDRAW acc 6 108.00                  ok       balance 834.20
+17:22:46.427 (4,3) TRANSFER acc 3 -> acc 9 677.00         ok       balances 703.19 / 2033.16
+17:22:46.428 (3,2) WITHDRAW acc 8 433.00                  REJECTED insufficient funds (balance 157.51)
+17:22:46.444 (0,2) INTEREST 1.01%                         ok       total 10683.06
+17:22:46.447 (1,3) DEPOSIT acc 0 276.00                   ok       balance 1084.82
+17:22:46.452 (2,3) DEPOSIT acc 5 138.00                   ok       balance 1715.37
+17:22:46.466 (2,4) TRANSFER acc 7 -> acc 5 316.00         ok       balances 723.59 / 2031.37
+17:22:46.470 (5,3) TRANSFER acc 0 -> acc 2 630.00         ok       balances 454.82 / 2152.42
+17:22:46.477 Sent 5 generated operations.
+17:22:46.477 (1,4) TRANSFER acc 9 -> acc 3 667.00         ok       balances 1386.69 / 1377.29
+17:22:46.482 (4,4) DEPOSIT acc 9 276.00                   ok       balance 1662.69
+17:22:46.486 (3,3) DEPOSIT acc 9 141.00                   ok       balance 1803.69
+17:22:46.509 (5,4) INTEREST 1.47%                         ok       total 11683.26
+17:22:46.518 (3,4) WITHDRAW acc 4 95.00                   ok       balance 1241.91
+17:22:46.527 (0,3) DEPOSIT acc 9 458.00                   ok       balance 2288.20
+17:22:46.614 (0,4) WITHDRAW acc 8 67.00                   ok       balance 94.43
+17:22:46.614 All messages delivered.
+17:22:46.615 Final state: digest f72303bc31e941ed, 30 operations applied (1 rejected)
+17:22:46.615 UDP stats: data_sent=30, retransmissions=0, simulated_drops=0, acks_sent=42, acks_received=42, duplicates=0, gave_up=0
+17:22:46.615 FIFO: 0 messages arrived early and waited in the hold-back queue
+17:22:46.618 State report sent to the coordinator.
+17:22:47.166 Round 2: branch 1, members [0, 1, 2, 3, 4, 5]
+17:22:47.353 Received all 6 handshakes.
+17:22:47.384 (1,0) WITHDRAW acc 8 181.00                  ok       balance 819.00
+17:22:47.390 (2,0) DEPOSIT acc 9 322.00                   ok       balance 1322.00
+17:22:47.399 (1,1) INTEREST 1.54%                         ok       total 10297.16
+17:22:47.402 (2,1) DEPOSIT acc 4 271.00                   ok       balance 1286.40
+17:22:47.412 (4,0) DEPOSIT acc 0 173.00                   ok       balance 1188.40
+17:22:47.423 (5,0) WITHDRAW acc 3 484.00                  ok       balance 531.40
+17:22:47.433 (3,0) DEPOSIT acc 1 253.00                   ok       balance 1268.40
+17:22:47.434 (0,0) INTEREST 1.36%                         ok       total 10653.03
+17:22:47.445 (3,1) DEPOSIT acc 6 391.00                   ok       balance 1420.20
+17:22:47.471 (5,1) TRANSFER acc 6 -> acc 2 478.00         ok       balances 942.20 / 1507.20
+17:22:47.477 (2,2) DEPOSIT acc 3 445.00                   ok       balance 983.62
+17:22:47.479 (3,2) WITHDRAW acc 8 433.00                  ok       balance 409.91
+17:22:47.487 (0,1) WITHDRAW acc 5 794.00                  ok       balance 235.20
+17:22:47.494 (1,2) TRANSFER acc 1 -> acc 5 641.00         ok       balances 644.65 / 876.20
+17:22:47.500 (4,1) TRANSFER acc 0 -> acc 3 398.00         ok       balances 806.56 / 1381.62
+17:22:47.504 (2,3) DEPOSIT acc 5 138.00                   ok       balance 1014.20
+17:22:47.507 (1,3) DEPOSIT acc 0 276.00                   ok       balance 1082.56
+17:22:47.508 (3,3) DEPOSIT acc 9 141.00                   ok       balance 1501.60
+17:22:47.513 (5,2) WITHDRAW acc 6 108.00                  ok       balance 834.20
+17:22:47.535 (4,2) TRANSFER acc 8 -> acc 5 675.00         REJECTED insufficient funds (balance 409.91)
+17:22:47.536 Sent 5 generated operations.
+17:22:47.536 (1,4) TRANSFER acc 9 -> acc 3 667.00         ok       balances 834.60 / 2048.62
+17:22:47.544 (2,4) TRANSFER acc 7 -> acc 5 316.00         ok       balances 713.20 / 1330.20
+17:22:47.566 (0,2) INTEREST 1.01%                         ok       total 10817.15
+17:22:47.582 (5,3) TRANSFER acc 0 -> acc 2 630.00         ok       balances 463.49 / 2152.42
+17:22:47.600 (3,4) WITHDRAW acc 4 95.00                   ok       balance 1222.05
+17:22:47.612 (5,4) INTEREST 1.47%                         ok       total 10879.72
+17:22:47.616 (0,3) DEPOSIT acc 9 458.00                   ok       balance 1313.41
+17:22:47.627 (4,3) TRANSFER acc 3 -> acc 9 677.00         ok       balances 1422.72 / 1990.41
+17:22:47.631 (0,4) WITHDRAW acc 8 67.00                   ok       balance 353.13
+17:22:47.713 (4,4) DEPOSIT acc 9 276.00                   ok       balance 2266.41
+17:22:47.713 All messages delivered.
+17:22:47.714 Final state: digest 4787c2c723cd6c9e, 30 operations applied (1 rejected)
+17:22:47.714 UDP stats: data_sent=30, retransmissions=0, simulated_drops=0, acks_sent=42, acks_received=42, duplicates=0, gave_up=0
+17:22:47.714 FIFO: 0 messages arrived early and waited in the hold-back queue
+17:22:47.717 State report sent to the coordinator.
+17:22:48.305 Round 3: branch 1, members [0, 1, 2, 3, 4, 5]
+17:22:48.487 Received all 6 handshakes.
+17:22:48.509 (5,0) WITHDRAW acc 3 484.00                  ok       balance 516.00
+17:22:48.515 (3,0) DEPOSIT acc 1 253.00                   ok       balance 1253.00
+17:22:48.530 (0,0) INTEREST 1.36%                         ok       total 9901.85
+17:22:48.530 (4,0) DEPOSIT acc 0 173.00                   ok       balance 1186.60
+17:22:48.552 (5,1) TRANSFER acc 6 -> acc 2 478.00         ok       balances 535.60 / 1491.60
+17:22:48.574 (3,1) DEPOSIT acc 6 391.00                   ok       balance 926.60
+17:22:48.576 (1,0) WITHDRAW acc 8 181.00                  ok       balance 832.60
+17:22:48.582 (2,0) DEPOSIT acc 9 322.00                   ok       balance 1335.60
+17:22:48.597 (3,2) WITHDRAW acc 8 433.00                  ok       balance 399.60
+17:22:48.602 (5,2) WITHDRAW acc 6 108.00                  ok       balance 818.60
+17:22:48.603 (2,1) DEPOSIT acc 4 271.00                   ok       balance 1284.60
+17:22:48.608 (0,1) WITHDRAW acc 5 794.00                  ok       balance 219.60
+17:22:48.611 (4,1) TRANSFER acc 0 -> acc 3 398.00         ok       balances 788.60 / 921.01
+17:22:48.619 (2,2) DEPOSIT acc 3 445.00                   ok       balance 1366.01
+17:22:48.639 (5,3) TRANSFER acc 0 -> acc 2 630.00         ok       balances 158.60 / 2121.60
+17:22:48.645 (1,1) INTEREST 1.54%                         ok       total 10141.61
+17:22:48.657 (0,2) INTEREST 1.01%                         ok       total 10243.98
+17:22:48.665 (1,2) TRANSFER acc 1 -> acc 5 641.00         ok       balances 661.61 / 866.23
+17:22:48.670 (3,3) DEPOSIT acc 9 141.00                   ok       balance 1510.85
+17:22:48.671 (4,2) TRANSFER acc 8 -> acc 5 675.00         REJECTED insufficient funds (balance 409.84)
+17:22:48.680 (0,3) DEPOSIT acc 9 458.00                   ok       balance 1968.85
+17:22:48.703 (2,3) DEPOSIT acc 5 138.00                   ok       balance 1004.23
+17:22:48.713 (5,4) INTEREST 1.47%                         ok       total 11142.36
+17:22:48.720 (2,4) TRANSFER acc 7 -> acc 5 316.00         ok       balances 738.87 / 1334.99
+17:22:48.729 (4,3) TRANSFER acc 3 -> acc 9 677.00         ok       balances 744.63 / 2674.79
+17:22:48.735 (0,4) WITHDRAW acc 8 67.00                   ok       balance 348.86
+17:22:48.750 (1,3) DEPOSIT acc 0 276.00                   ok       balance 441.05
+17:22:48.761 (3,4) WITHDRAW acc 4 95.00                   ok       balance 1241.91
+17:22:48.797 (4,4) DEPOSIT acc 9 276.00                   ok       balance 2950.79
+17:22:48.826 Sent 5 generated operations.
+17:22:48.826 (1,4) TRANSFER acc 9 -> acc 3 667.00         ok       balances 2283.79 / 1411.63
+17:22:48.826 All messages delivered.
+17:22:48.884 Final state: digest 0ea19b92a529d52e, 30 operations applied (1 rejected)
+17:22:48.884 UDP stats: data_sent=30, retransmissions=0, simulated_drops=0, acks_sent=42, acks_received=42, duplicates=0, gave_up=0
+17:22:48.884 FIFO: 0 messages arrived early and waited in the hold-back queue
+17:22:48.887 State report sent to the coordinator.
+17:22:49.461 Round 4: branch 1, members [0, 1, 2, 3, 4, 5]
+17:22:49.645 Received all 6 handshakes.
+17:22:49.667 (5,0) WITHDRAW acc 3 484.00                  ok       balance 516.00
+17:22:49.671 (2,0) DEPOSIT acc 9 322.00                   ok       balance 1322.00
+17:22:49.714 (0,0) INTEREST 1.36%                         ok       total 9971.78
+17:22:49.716 (3,0) DEPOSIT acc 1 253.00                   ok       balance 1266.60
+17:22:49.733 (3,1) DEPOSIT acc 6 391.00                   ok       balance 1404.60
+17:22:49.734 (1,0) WITHDRAW acc 8 181.00                  ok       balance 832.60
+17:22:49.739 (2,1) DEPOSIT acc 4 271.00                   ok       balance 1284.60
+17:22:49.740 (4,0) DEPOSIT acc 0 173.00                   ok       balance 1186.60
+17:22:49.752 (1,1) INTEREST 1.54%                         ok       total 11046.26
+17:22:49.753 (2,2) DEPOSIT acc 3 445.00                   ok       balance 976.06
+17:22:49.761 (0,1) WITHDRAW acc 5 794.00                  ok       balance 235.20
+17:22:49.764 (5,1) TRANSFER acc 6 -> acc 2 478.00         ok       balances 948.23 / 1507.20
+17:22:49.766 (2,3) DEPOSIT acc 5 138.00                   ok       balance 373.20
+17:22:49.767 (4,1) TRANSFER acc 0 -> acc 3 398.00         ok       balances 806.87 / 1374.06
+17:22:49.769 (3,2) WITHDRAW acc 8 433.00                  ok       balance 412.42
+17:22:49.780 (5,2) WITHDRAW acc 6 108.00                  ok       balance 840.23
+17:22:49.783 (0,2) INTEREST 1.01%                         ok       total 10398.17
+17:22:49.787 (4,2) TRANSFER acc 8 -> acc 5 675.00         REJECTED insufficient funds (balance 416.58)
+17:22:49.803 (3,3) DEPOSIT acc 9 141.00                   ok       balance 1515.34
+17:22:49.804 (4,3) TRANSFER acc 3 -> acc 9 677.00         ok       balances 710.93 / 2192.34
+17:22:49.814 (1,2) TRANSFER acc 1 -> acc 5 641.00         ok       balances 658.08 / 1017.96
+17:22:49.827 (2,4) TRANSFER acc 7 -> acc 5 316.00         ok       balances 723.59 / 1333.96
+17:22:49.830 (5,3) TRANSFER acc 0 -> acc 2 630.00         ok       balances 185.01 / 2152.42
+17:22:49.845 (3,4) WITHDRAW acc 4 95.00                   ok       balance 1222.55
+17:22:49.860 (0,3) DEPOSIT acc 9 458.00                   ok       balance 2650.34
+17:22:49.866 (5,4) INTEREST 1.47%                         ok       total 11062.38
+17:22:49.875 (0,4) WITHDRAW acc 8 67.00                   ok       balance 355.70
+17:22:49.893 (4,4) DEPOSIT acc 9 276.00                   ok       balance 2965.29
+17:22:49.914 (1,3) DEPOSIT acc 0 276.00                   ok       balance 463.72
+17:22:49.966 Sent 5 generated operations.
+17:22:49.966 (1,4) TRANSFER acc 9 -> acc 3 667.00         ok       balances 2298.29 / 1388.38
+17:22:49.966 All messages delivered.
+17:22:50.023 Final state: digest b896ea2b55ff67aa, 30 operations applied (1 rejected)
+17:22:50.023 UDP stats: data_sent=30, retransmissions=0, simulated_drops=0, acks_sent=42, acks_received=42, duplicates=0, gave_up=0
+17:22:50.024 FIFO: 0 messages arrived early and waited in the hold-back queue
+17:22:50.026 State report sent to the coordinator.
+17:22:50.142 Terminating.
+17:22:50.224 Shutting down.
+17:22:50.226 Unregistered from the Group Manager.

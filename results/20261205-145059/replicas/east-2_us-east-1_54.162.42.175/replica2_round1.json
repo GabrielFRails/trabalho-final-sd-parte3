@@ -1,0 +1,259 @@
+{
+ "branch": 2,
+ "round": 1,
+ "digest": "efc644c7210aba47",
+ "balances": [
+  46778,
+  66775,
+  219160,
+  140226,
+  124052,
+  135215,
+  85363,
+  73422,
+  34787,
+  229780
+ ],
+ "applied": [
+  {
+   "op": [
+    0,
+    0
+   ],
+   "accepted": true,
+   "command": "INTEREST 1.36%"
+  },
+  {
+   "op": [
+    4,
+    0
+   ],
+   "accepted": true,
+   "command": "DEPOSIT acc 0 173.00"
+  },
+  {
+   "op": [
+    3,
+    0
+   ],
+   "accepted": true,
+   "command": "DEPOSIT acc 1 253.00"
+  },
+  {
+   "op": [
+    3,
+    1
+   ],
+   "accepted": true,
+   "command": "DEPOSIT acc 6 391.00"
+  },
+  {
+   "op": [
+    5,
+    0
+   ],
+   "accepted": true,
+   "command": "WITHDRAW acc 3 484.00"
+  },
+  {
+   "op": [
+    2,
+    0
+   ],
+   "accepted": true,
+   "command": "DEPOSIT acc 9 322.00"
+  },
+  {
+   "op": [
+    5,
+    1
+   ],
+   "accepted": true,
+   "command": "TRANSFER acc 6 -> acc 2 478.00"
+  },
+  {
+   "op": [
+    2,
+    1
+   ],
+   "accepted": true,
+   "command": "DEPOSIT acc 4 271.00"
+  },
+  {
+   "op": [
+    3,
+    2
+   ],
+   "accepted": true,
+   "command": "WITHDRAW acc 8 433.00"
+  },
+  {
+   "op": [
+    1,
+    0
+   ],
+   "accepted": true,
+   "command": "WITHDRAW acc 8 181.00"
+  },
+  {
+   "op": [
+    2,
+    2
+   ],
+   "accepted": true,
+   "command": "DEPOSIT acc 3 445.00"
+  },
+  {
+   "op": [
+    1,
+    1
+   ],
+   "accepted": true,
+   "command": "INTEREST 1.54%"
+  },
+  {
+   "op": [
+    4,
+    1
+   ],
+   "accepted": true,
+   "command": "TRANSFER acc 0 -> acc 3 398.00"
+  },
+  {
+   "op": [
+    0,
+    1
+   ],
+   "accepted": true,
+   "command": "WITHDRAW acc 5 794.00"
+  },
+  {
+   "op": [
+    5,
+    2
+   ],
+   "accepted": true,
+   "command": "WITHDRAW acc 6 108.00"
+  },
+  {
+   "op": [
+    0,
+    2
+   ],
+   "accepted": true,
+   "command": "INTEREST 1.01%"
+  },
+  {
+   "op": [
+    4,
+    2
+   ],
+   "accepted": false,
+   "command": "TRANSFER acc 8 -> acc 5 675.00"
+  },
+  {
+   "op": [
+    2,
+    3
+   ],
+   "accepted": true,
+   "command": "DEPOSIT acc 5 138.00"
+  },
+  {
+   "op": [
+    4,
+    3
+   ],
+   "accepted": true,
+   "command": "TRANSFER acc 3 -> acc 9 677.00"
+  },
+  {
+   "op": [
+    1,
+    2
+   ],
+   "accepted": true,
+   "command": "TRANSFER acc 1 -> acc 5 641.00"
+  },
+  {
+   "op": [
+    3,
+    3
+   ],
+   "accepted": true,
+   "command": "DEPOSIT acc 9 141.00"
+  },
+  {
+   "op": [
+    2,
+    4
+   ],
+   "accepted": true,
+   "command": "TRANSFER acc 7 -> acc 5 316.00"
+  },
+  {
+   "op": [
+    5,
+    3
+   ],
+   "accepted": true,
+   "command": "TRANSFER acc 0 -> acc 2 630.00"
+  },
+  {
+   "op": [
+    3,
+    4
+   ],
+   "accepted": true,
+   "command": "WITHDRAW acc 4 95.00"
+  },
+  {
+   "op": [
+    0,
+    3
+   ],
+   "accepted": true,
+   "command": "DEPOSIT acc 9 458.00"
+  },
+  {
+   "op": [
+    4,
+    4
+   ],
+   "accepted": true,
+   "command": "DEPOSIT acc 9 276.00"
+  },
+  {
+   "op": [
+    1,
+    3
+   ],
+   "accepted": true,
+   "command": "DEPOSIT acc 0 276.00"
+  },
+  {
+   "op": [
+    0,
+    4
+   ],
+   "accepted": true,
+   "command": "WITHDRAW acc 8 67.00"
+  },
+  {
+   "op": [
+    5,
+    4
+   ],
+   "accepted": true,
+   "command": "INTEREST 1.47%"
+  },
+  {
+   "op": [
+    1,
+    4
+   ],
+   "accepted": true,
+   "command": "TRANSFER acc 9 -> acc 3 667.00"
+  }
+ ]
+}

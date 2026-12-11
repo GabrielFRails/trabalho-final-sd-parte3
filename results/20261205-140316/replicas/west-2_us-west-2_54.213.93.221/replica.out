@@ -1,0 +1,6 @@
+Réplica divulgada como: 54.213.93.221 (UDP 6789, gRPC 5679)
+Servidor (Group Manager e coordenador): 54.209.83.210
+17:00:52.321 Replica gRPC listening on 0.0.0.0:5679
+17:00:52.321 Connecting to Group Manager gRPC...
+17:00:52.493 Registered as branch 5 (54.213.93.221, UDP 6789, gRPC 5679)
+17:00:52.493 Waiting for the coordinator to start a round...

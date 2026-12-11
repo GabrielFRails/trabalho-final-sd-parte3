@@ -1,0 +1,42 @@
+17:22:16.990 Group Manager gRPC listening on 0.0.0.0:5680
+17:22:21.383 Registered peer 0: ('3.82.226.6', 6789, 5679)
+17:22:24.006 Registered peer 1: ('54.173.183.0', 6789, 5679)
+17:22:26.666 Registered peer 2: ('54.162.42.175', 6789, 5679)
+17:22:30.738 Registered peer 3: ('32.185.242.3', 6789, 5679)
+17:22:34.666 Registered peer 4: ('35.93.210.186', 6789, 5679)
+17:22:38.373 Registered peer 5: ('54.218.209.151', 6789, 5679)
+17:22:41.072 List of peers sent: [0, 1, 2, 3, 4, 5]
+17:22:43.329 List of peers sent: [0, 1, 2, 3, 4, 5]
+17:22:45.755 List of peers sent: [0, 1, 2, 3, 4, 5]
+17:22:45.762 List of peers sent: [0, 1, 2, 3, 4, 5]
+17:22:45.763 List of peers sent: [0, 1, 2, 3, 4, 5]
+17:22:45.763 List of peers sent: [0, 1, 2, 3, 4, 5]
+17:22:46.037 List of peers sent: [0, 1, 2, 3, 4, 5]
+17:22:46.052 List of peers sent: [0, 1, 2, 3, 4, 5]
+17:22:46.060 List of peers sent: [0, 1, 2, 3, 4, 5]
+17:22:46.786 List of peers sent: [0, 1, 2, 3, 4, 5]
+17:22:46.817 List of peers sent: [0, 1, 2, 3, 4, 5]
+17:22:46.818 List of peers sent: [0, 1, 2, 3, 4, 5]
+17:22:46.873 List of peers sent: [0, 1, 2, 3, 4, 5]
+17:22:47.082 List of peers sent: [0, 1, 2, 3, 4, 5]
+17:22:47.093 List of peers sent: [0, 1, 2, 3, 4, 5]
+17:22:47.099 List of peers sent: [0, 1, 2, 3, 4, 5]
+17:22:47.892 List of peers sent: [0, 1, 2, 3, 4, 5]
+17:22:47.914 List of peers sent: [0, 1, 2, 3, 4, 5]
+17:22:47.916 List of peers sent: [0, 1, 2, 3, 4, 5]
+17:22:47.917 List of peers sent: [0, 1, 2, 3, 4, 5]
+17:22:48.196 List of peers sent: [0, 1, 2, 3, 4, 5]
+17:22:48.236 List of peers sent: [0, 1, 2, 3, 4, 5]
+17:22:48.238 List of peers sent: [0, 1, 2, 3, 4, 5]
+17:22:49.009 List of peers sent: [0, 1, 2, 3, 4, 5]
+17:22:49.030 List of peers sent: [0, 1, 2, 3, 4, 5]
+17:22:49.030 List of peers sent: [0, 1, 2, 3, 4, 5]
+17:22:49.086 List of peers sent: [0, 1, 2, 3, 4, 5]
+17:22:49.294 List of peers sent: [0, 1, 2, 3, 4, 5]
+17:22:49.393 List of peers sent: [0, 1, 2, 3, 4, 5]
+17:22:49.397 List of peers sent: [0, 1, 2, 3, 4, 5]
+17:22:50.138 List of peers sent: [0, 1, 2, 3, 4, 5]
+17:22:50.169 Unregistered peer 2: ('54.162.42.175', 6789, 5679)
+17:22:50.170 Unregistered peer 0: ('3.82.226.6', 6789, 5679)
+17:22:50.226 Unregistered peer 1: ('54.173.183.0', 6789, 5679)
+17:22:50.425 Stopping Group Manager.

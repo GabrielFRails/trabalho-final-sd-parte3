@@ -1,0 +1,221 @@
+Coordinator gRPC listening on 0.0.0.0:5678
+Operations per branch for an automatic round, 'i' for an interactive round, 0 to terminate => Round 1 (automatic, 5 operations per branch, seed 7), branches [0, 1, 2, 3, 4, 5]
+Branch 0 prepared (round 1).
+Branch 1 prepared (round 1).
+Branch 2 prepared (round 1).
+Branch 3 prepared (round 1).
+Branch 4 prepared (round 1).
+Branch 5 prepared (round 1).
+Branch 0 started.
+Branch 1 started.
+Branch 2 started.
+Branch 3 started.
+Branch 4 started.
+Branch 5 started.
+Round 1: waiting for the state reports...
+Received state report from branch 1 (30 operations applied)
+Received state report from branch 2 (30 operations applied)
+Received state report from branch 0 (30 operations applied)
+Received state report from branch 4 (30 operations applied)
+Received state report from branch 3 (30 operations applied)
+Received state report from branch 5 (30 operations applied)
+Round 1 finished in 0.7 s
+branch applied missing duplicates FIFO violations rejected  digest
+     0      30       0          0               0        1  f72303bc31e941ed
+     1      30       0          0               0        1  f72303bc31e941ed
+     2      30       0          0               0        1  f72303bc31e941ed
+     3      30       0          0               0        1  a25a1b9af1ba0f79
+     4      30       0          0               0        1  615c0ed9b040c1a8
+     5      30       0          0               0        1  615c0ed9b040c1a8
+Expected 30 operations per replica. Totals: 0 missing, 0 duplicates, 0 FIFO violations
+Replica states: DIVERGENT (3 distinct states among 6 replicas)
+  digest f72303bc31e941ed: branches [0, 1, 2]
+  digest a25a1b9af1ba0f79: branches [3]
+  digest 615c0ed9b040c1a8: branches [4, 5]
+Divergent accounts: 9 of 10
+  acc      branch 0      branch 1      branch 2      branch 3      branch 4      branch 5
+    0        461.50        461.50        461.50        451.86        451.86        451.86
+    1        661.18        661.18        661.18        664.77        664.77        664.77
+    2       2184.06       2184.06       2184.06       2198.07       2198.07       2198.07
+    3       1397.53       1397.53       1397.53       1393.36       1393.36       1393.36
+    5       2061.23       2061.23       2061.23       2064.10       2066.13       2066.13
+    6        855.00        855.00        855.00        853.63        853.63        853.63
+    7        734.22        734.22        734.22        738.87        738.87        738.87
+    8         94.43         94.43         94.43         84.88         84.88         84.88
+    9       2288.20       2288.20       2288.20       2302.28       2302.28       2302.28
+Application order compared with branch 0:
+  branch 1: same order
+  branch 2: same order
+  branch 3: first difference at position 0; 52 of 435 pairs inverted (12.0%); 0 operations accepted in one replica and rejected in the other
+    position 0: branch 0 applied (1, 0) WITHDRAW acc 8 181.00; branch 3 applied (5, 0) WITHDRAW acc 3 484.00
+  branch 4: first difference at position 0; 49 of 435 pairs inverted (11.3%); 0 operations accepted in one replica and rejected in the other
+    position 0: branch 0 applied (1, 0) WITHDRAW acc 8 181.00; branch 4 applied (5, 0) WITHDRAW acc 3 484.00
+  branch 5: first difference at position 0; 49 of 435 pairs inverted (11.3%); 0 operations accepted in one replica and rejected in the other
+    position 0: branch 0 applied (1, 0) WITHDRAW acc 8 181.00; branch 5 applied (5, 0) WITHDRAW acc 3 484.00
+UDP totals: data_sent=180, retransmissions=0, simulated_drops=0, acks_sent=252, acks_received=252, duplicates=0, gave_up=0 | held in FIFO queue: 0
+Operations per branch for an automatic round, 'i' for an interactive round, 0 to terminate => Round 2 (automatic, 5 operations per branch, seed 7), branches [0, 1, 2, 3, 4, 5]
+Branch 0 prepared (round 2).
+Branch 1 prepared (round 2).
+Branch 2 prepared (round 2).
+Branch 3 prepared (round 2).
+Branch 4 prepared (round 2).
+Branch 5 prepared (round 2).
+Branch 0 started.
+Branch 1 started.
+Branch 2 started.
+Branch 3 started.
+Branch 4 started.
+Branch 5 started.
+Round 2: waiting for the state reports...
+Received state report from branch 0 (30 operations applied)
+Received state report from branch 1 (30 operations applied)
+Received state report from branch 2 (30 operations applied)
+Received state report from branch 3 (30 operations applied)
+Received state report from branch 5 (30 operations applied)
+Received state report from branch 4 (30 operations applied)
+Round 2 finished in 0.7 s
+branch applied missing duplicates FIFO violations rejected  digest
+     0      30       0          0               0        1  4787c2c723cd6c9e
+     1      30       0          0               0        1  4787c2c723cd6c9e
+     2      30       0          0               0        1  4787c2c723cd6c9e
+     3      30       0          0               0        1  6a887c61e1e1f9e3
+     4      30       0          0               0        1  6a887c61e1e1f9e3
+     5      30       0          0               0        1  6a887c61e1e1f9e3
+Expected 30 operations per replica. Totals: 0 missing, 0 duplicates, 0 FIFO violations
+Replica states: DIVERGENT (2 distinct states among 6 replicas)
+  digest 4787c2c723cd6c9e: branches [0, 1, 2]
+  digest 6a887c61e1e1f9e3: branches [3, 4, 5]
+Divergent accounts: 7 of 10
+  acc      branch 0      branch 1      branch 2      branch 3      branch 4      branch 5
+    0        470.30        470.30        470.30        466.60        466.60        466.60
+    1        660.73        660.73        660.73        664.76        664.76        664.76
+    2       2184.06       2184.06       2184.06       2197.18       2197.18       2197.18
+    3       1422.72       1422.72       1422.72       1414.97       1414.97       1414.97
+    4       1240.01       1240.01       1240.01       1239.04       1239.04       1239.04
+    6        855.00        855.00        855.00        860.04        860.04        860.04
+    8        353.13        353.13        353.13        347.10        347.10        347.10
+Application order compared with branch 0:
+  branch 1: same order
+  branch 2: same order
+  branch 3: first difference at position 0; 45 of 435 pairs inverted (10.3%); 0 operations accepted in one replica and rejected in the other
+    position 0: branch 0 applied (1, 0) WITHDRAW acc 8 181.00; branch 3 applied (4, 0) DEPOSIT acc 0 173.00
+  branch 4: first difference at position 0; 44 of 435 pairs inverted (10.1%); 0 operations accepted in one replica and rejected in the other
+    position 0: branch 0 applied (1, 0) WITHDRAW acc 8 181.00; branch 4 applied (4, 0) DEPOSIT acc 0 173.00
+  branch 5: first difference at position 0; 44 of 435 pairs inverted (10.1%); 0 operations accepted in one replica and rejected in the other
+    position 0: branch 0 applied (1, 0) WITHDRAW acc 8 181.00; branch 5 applied (4, 0) DEPOSIT acc 0 173.00
+UDP totals: data_sent=180, retransmissions=0, simulated_drops=0, acks_sent=252, acks_received=252, duplicates=0, gave_up=0 | held in FIFO queue: 0
+Operations per branch for an automatic round, 'i' for an interactive round, 0 to terminate => Round 3 (automatic, 5 operations per branch, seed 7), branches [0, 1, 2, 3, 4, 5]
+Branch 0 prepared (round 3).
+Branch 1 prepared (round 3).
+Branch 2 prepared (round 3).
+Branch 3 prepared (round 3).
+Branch 4 prepared (round 3).
+Branch 5 prepared (round 3).
+Branch 0 started.
+Branch 1 started.
+Branch 2 started.
+Branch 3 started.
+Branch 4 started.
+Branch 5 started.
+Round 3: waiting for the state reports...
+Received state report from branch 2 (30 operations applied)
+Received state report from branch 0 (30 operations applied)
+Received state report from branch 1 (30 operations applied)
+Received state report from branch 4 (30 operations applied)
+Received state report from branch 3 (30 operations applied)
+Received state report from branch 5 (30 operations applied)
+Round 3 finished in 0.7 s
+branch applied missing duplicates FIFO violations rejected  digest
+     0      30       0          0               0        1  11a607688b6becc8
+     1      30       0          0               0        1  0ea19b92a529d52e
+     2      30       0          0               0        1  0ea19b92a529d52e
+     3      30       0          0               0        1  f12a2525729e3bfc
+     4      30       0          0               0        1  f12a2525729e3bfc
+     5      30       0          0               0        1  f12a2525729e3bfc
+Expected 30 operations per replica. Totals: 0 missing, 0 duplicates, 0 FIFO violations
+Replica states: DIVERGENT (3 distinct states among 6 replicas)
+  digest 11a607688b6becc8: branches [0]
+  digest 0ea19b92a529d52e: branches [1, 2]
+  digest f12a2525729e3bfc: branches [3, 4, 5]
+Divergent accounts: 6 of 10
+  acc      branch 0      branch 1      branch 2      branch 3      branch 4      branch 5
+    0        443.49        441.05        441.05        443.49        443.49        443.49
+    1        671.33        671.33        671.33        680.75        680.75        680.75
+    2       2208.00       2208.00       2208.00       2214.77       2214.77       2214.77
+    5       1334.99       1334.99       1334.99       1323.54       1323.54       1323.54
+    6        851.93        851.93        851.93        850.69        850.69        850.69
+    9       2283.79       2283.79       2283.79       2280.73       2280.73       2280.73
+Application order compared with branch 0:
+  branch 1: first difference at position 2; 2 of 435 pairs inverted (0.5%); 0 operations accepted in one replica and rejected in the other
+    position 2: branch 0 applied (4, 0) DEPOSIT acc 0 173.00; branch 1 applied (0, 0) INTEREST 1.36%
+  branch 2: first difference at position 2; 2 of 435 pairs inverted (0.5%); 0 operations accepted in one replica and rejected in the other
+    position 2: branch 0 applied (4, 0) DEPOSIT acc 0 173.00; branch 2 applied (0, 0) INTEREST 1.36%
+  branch 3: first difference at position 3; 34 of 435 pairs inverted (7.8%); 0 operations accepted in one replica and rejected in the other
+    position 3: branch 0 applied (0, 0) INTEREST 1.36%; branch 3 applied (5, 1) TRANSFER acc 6 -> acc 2 478.00
+  branch 4: first difference at position 3; 31 of 435 pairs inverted (7.1%); 0 operations accepted in one replica and rejected in the other
+    position 3: branch 0 applied (0, 0) INTEREST 1.36%; branch 4 applied (5, 1) TRANSFER acc 6 -> acc 2 478.00
+  branch 5: first difference at position 3; 31 of 435 pairs inverted (7.1%); 0 operations accepted in one replica and rejected in the other
+    position 3: branch 0 applied (0, 0) INTEREST 1.36%; branch 5 applied (5, 1) TRANSFER acc 6 -> acc 2 478.00
+UDP totals: data_sent=180, retransmissions=0, simulated_drops=0, acks_sent=252, acks_received=252, duplicates=0, gave_up=0 | held in FIFO queue: 0
+Operations per branch for an automatic round, 'i' for an interactive round, 0 to terminate => Round 4 (automatic, 5 operations per branch, seed 7), branches [0, 1, 2, 3, 4, 5]
+Branch 0 prepared (round 4).
+Branch 1 prepared (round 4).
+Branch 2 prepared (round 4).
+Branch 3 prepared (round 4).
+Branch 4 prepared (round 4).
+Branch 5 prepared (round 4).
+Branch 0 started.
+Branch 1 started.
+Branch 2 started.
+Branch 3 started.
+Branch 4 started.
+Branch 5 started.
+Round 4: waiting for the state reports...
+Received state report from branch 0 (30 operations applied)
+Received state report from branch 2 (30 operations applied)
+Received state report from branch 1 (30 operations applied)
+Received state report from branch 4 (30 operations applied)
+Received state report from branch 3 (30 operations applied)
+Received state report from branch 5 (30 operations applied)
+Round 4 finished in 0.7 s
+branch applied missing duplicates FIFO violations rejected  digest
+     0      30       0          0               0        1  b896ea2b55ff67aa
+     1      30       0          0               0        1  b896ea2b55ff67aa
+     2      30       0          0               0        1  b896ea2b55ff67aa
+     3      30       0          0               0        1  c300adb18ee95f44
+     4      30       0          0               0        1  c300adb18ee95f44
+     5      30       0          0               0        1  c300adb18ee95f44
+Expected 30 operations per replica. Totals: 0 missing, 0 duplicates, 0 FIFO violations
+Replica states: DIVERGENT (2 distinct states among 6 replicas)
+  digest b896ea2b55ff67aa: branches [0, 1, 2]
+  digest c300adb18ee95f44: branches [3, 4, 5]
+Divergent accounts: 9 of 10
+  acc      branch 0      branch 1      branch 2      branch 3      branch 4      branch 5
+    0        463.72        463.72        463.72        447.80        447.80        447.80
+    1        667.75        667.75        667.75        680.75        680.75        680.75
+    2       2184.06       2184.06       2184.06       2204.83       2204.83       2204.83
+    3       1388.38       1388.38       1388.38       1382.68       1382.68       1382.68
+    5       1353.56       1353.56       1353.56       1339.50       1339.50       1339.50
+    6        861.18        861.18        861.18        850.69        850.69        850.69
+    7        734.22        734.22        734.22        738.87        738.87        738.87
+    8        355.70        355.70        355.70        348.86        348.86        348.86
+    9       2298.29       2298.29       2298.29       2312.86       2312.86       2312.86
+Application order compared with branch 0:
+  branch 1: first difference at position 6; 3 of 435 pairs inverted (0.7%); 0 operations accepted in one replica and rejected in the other
+    position 6: branch 0 applied (4, 0) DEPOSIT acc 0 173.00; branch 1 applied (2, 1) DEPOSIT acc 4 271.00
+  branch 2: first difference at position 6; 3 of 435 pairs inverted (0.7%); 0 operations accepted in one replica and rejected in the other
+    position 6: branch 0 applied (4, 0) DEPOSIT acc 0 173.00; branch 2 applied (2, 1) DEPOSIT acc 4 271.00
+  branch 3: first difference at position 1; 56 of 435 pairs inverted (12.9%); 0 operations accepted in one replica and rejected in the other
+    position 1: branch 0 applied (2, 0) DEPOSIT acc 9 322.00; branch 3 applied (3, 0) DEPOSIT acc 1 253.00
+  branch 4: first difference at position 1; 56 of 435 pairs inverted (12.9%); 0 operations accepted in one replica and rejected in the other
+    position 1: branch 0 applied (2, 0) DEPOSIT acc 9 322.00; branch 4 applied (3, 0) DEPOSIT acc 1 253.00
+  branch 5: first difference at position 1; 56 of 435 pairs inverted (12.9%); 0 operations accepted in one replica and rejected in the other
+    position 1: branch 0 applied (2, 0) DEPOSIT acc 9 322.00; branch 5 applied (3, 0) DEPOSIT acc 1 253.00
+UDP totals: data_sent=180, retransmissions=0, simulated_drops=0, acks_sent=252, acks_received=252, duplicates=0, gave_up=0 | held in FIFO queue: 0
+Operations per branch for an automatic round, 'i' for an interactive round, 0 to terminate => Stopping.
+Branch 0 stopping.
+Branch 1 stopping.
+Branch 2 stopping.
+Branch 3 stopping.
+Branch 4 stopping.
+Branch 5 stopping.

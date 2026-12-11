@@ -1,0 +1,12 @@
+timestamp=20261205-145059
+server_region=us-east-1
+server_ip=54.209.83.210
+us_east_1_replicas=3.82.226.6 54.173.183.0 54.162.42.175
+us_west_2_replicas=32.185.242.3 35.93.210.186 54.218.209.151
+rounds=5 10 30 50 100 200 500 1000
+workload_seed=7
+udp_retransmit_timeout=0.3
+udp_loss_rate=0.0
+peer_send_ms=10-100
+bank_accounts=10
+bank_initial_cents=100000

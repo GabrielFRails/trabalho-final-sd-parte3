@@ -1,0 +1,64 @@
+Coordinator gRPC listening on 0.0.0.0:5678
+Operations per branch for an automatic round, 'i' for an interactive round, 0 to terminate => Round 1 (automatic, 5 operations per branch, seed 7), branches [0, 1, 2, 3, 4, 5]
+Branch 0 prepared (round 1).
+Branch 1 prepared (round 1).
+Branch 2 prepared (round 1).
+Also failed: branch 4 (35.89.192.17:5679): DEADLINE_EXCEEDED: Deadline Exceeded
+Also failed: branch 5 (54.213.93.221:5679): DEADLINE_EXCEEDED: Deadline Exceeded
+Round 1 failed: branch 3 (16.146.107.32:5679): DEADLINE_EXCEEDED: Deadline Exceeded
+Aborting the round on all replicas.
+round aborted
+round aborted
+round aborted
+Could not call AbortExperiment: branch 3 (16.146.107.32:5679): DEADLINE_EXCEEDED: Deadline Exceeded
+Could not call AbortExperiment: branch 4 (35.89.192.17:5679): DEADLINE_EXCEEDED: Deadline Exceeded
+Could not call AbortExperiment: branch 5 (54.213.93.221:5679): DEADLINE_EXCEEDED: Deadline Exceeded
+Operations per branch for an automatic round, 'i' for an interactive round, 0 to terminate => Round 2 (automatic, 5 operations per branch, seed 7), branches [0, 1, 2, 3, 4, 5]
+Branch 0 prepared (round 2).
+Branch 1 prepared (round 2).
+Branch 2 prepared (round 2).
+Also failed: branch 4 (35.89.192.17:5679): DEADLINE_EXCEEDED: Deadline Exceeded
+Also failed: branch 5 (54.213.93.221:5679): DEADLINE_EXCEEDED: Deadline Exceeded
+Round 2 failed: branch 3 (16.146.107.32:5679): DEADLINE_EXCEEDED: Deadline Exceeded
+Aborting the round on all replicas.
+round aborted
+round aborted
+round aborted
+Could not call AbortExperiment: branch 3 (16.146.107.32:5679): DEADLINE_EXCEEDED: Deadline Exceeded
+Could not call AbortExperiment: branch 4 (35.89.192.17:5679): DEADLINE_EXCEEDED: Deadline Exceeded
+Could not call AbortExperiment: branch 5 (54.213.93.221:5679): DEADLINE_EXCEEDED: Deadline Exceeded
+Operations per branch for an automatic round, 'i' for an interactive round, 0 to terminate => Round 3 (automatic, 5 operations per branch, seed 7), branches [0, 1, 2, 3, 4, 5]
+Branch 0 prepared (round 3).
+Branch 1 prepared (round 3).
+Branch 2 prepared (round 3).
+Also failed: branch 4 (35.89.192.17:5679): DEADLINE_EXCEEDED: Deadline Exceeded
+Also failed: branch 5 (54.213.93.221:5679): DEADLINE_EXCEEDED: Deadline Exceeded
+Round 3 failed: branch 3 (16.146.107.32:5679): DEADLINE_EXCEEDED: Deadline Exceeded
+Aborting the round on all replicas.
+round aborted
+round aborted
+round aborted
+Could not call AbortExperiment: branch 3 (16.146.107.32:5679): DEADLINE_EXCEEDED: Deadline Exceeded
+Could not call AbortExperiment: branch 4 (35.89.192.17:5679): DEADLINE_EXCEEDED: Deadline Exceeded
+Could not call AbortExperiment: branch 5 (54.213.93.221:5679): DEADLINE_EXCEEDED: Deadline Exceeded
+Operations per branch for an automatic round, 'i' for an interactive round, 0 to terminate => Round 4 (automatic, 5 operations per branch, seed 7), branches [0, 1, 2, 3, 4, 5]
+Branch 0 prepared (round 4).
+Branch 1 prepared (round 4).
+Branch 2 prepared (round 4).
+Also failed: branch 4 (35.89.192.17:5679): DEADLINE_EXCEEDED: Deadline Exceeded
+Also failed: branch 5 (54.213.93.221:5679): DEADLINE_EXCEEDED: Deadline Exceeded
+Round 4 failed: branch 3 (16.146.107.32:5679): DEADLINE_EXCEEDED: Deadline Exceeded
+Aborting the round on all replicas.
+round aborted
+round aborted
+round aborted
+Could not call AbortExperiment: branch 3 (16.146.107.32:5679): DEADLINE_EXCEEDED: Deadline Exceeded
+Could not call AbortExperiment: branch 4 (35.89.192.17:5679): DEADLINE_EXCEEDED: Deadline Exceeded
+Could not call AbortExperiment: branch 5 (54.213.93.221:5679): DEADLINE_EXCEEDED: Deadline Exceeded
+Operations per branch for an automatic round, 'i' for an interactive round, 0 to terminate => Stopping.
+Branch 0 stopping.
+Branch 1 stopping.
+Branch 2 stopping.
+Could not call Stop: branch 3 (16.146.107.32:5679): DEADLINE_EXCEEDED: Deadline Exceeded
+Could not call Stop: branch 4 (35.89.192.17:5679): DEADLINE_EXCEEDED: Deadline Exceeded
+Could not call Stop: branch 5 (54.213.93.221:5679): DEADLINE_EXCEEDED: Deadline Exceeded

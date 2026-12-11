@@ -1,0 +1,118 @@
+// Contrato gRPC das interações cliente-servidor do banco replicado.
+// A troca de operações entre réplicas usa multicast UDP (reliableUDP.py) e
+// não aparece aqui.
+syntax = "proto3";
+
+package mpcomm;
+
+message Empty {}
+
+message Reply {
+  string message = 1;
+}
+
+// --- Group Manager -----------------------------------------------------------
+
+message PeerInfo {
+  string host = 1;
+  int32 udp_port = 2;
+  int32 rpc_port = 3;
+  int32 id = 4;  // atribuído pelo Group Manager; ignorado no Register
+}
+
+message PeerList {
+  repeated PeerInfo peers = 1;  // ordenados por id
+}
+
+message RegisterReply {
+  int32 id = 1;  // id estável: o mesmo endereço recebe sempre o mesmo id
+}
+
+// Cadastro das réplicas. Clientes: réplicas, coordenador e bankClient.
+service GroupManager {
+  rpc Register(PeerInfo) returns (RegisterReply);
+  rpc ListPeers(Empty) returns (PeerList);
+  rpc Unregister(PeerInfo) returns (Reply);
+  rpc Stop(Empty) returns (Reply);
+}
+
+// --- Réplica (agência) -------------------------------------------------------
+
+message PrepareRequest {
+  int32 experiment_id = 1;  // número da rodada
+  int32 n_ops = 2;          // operações geradas por agência (0 = nenhuma)
+  int64 seed = 3;           // semente do gerador de carga
+  bool interactive = 4;     // aceita comandos até FinishExperiment
+}
+
+// Operação bancária. Valores em centavos; juros em pontos-base (1% = 100).
+message Command {
+  string op = 1;            // DEPOSIT, WITHDRAW, TRANSFER ou INTEREST
+  int32 account = 2;
+  int32 target = 3;         // conta de destino (TRANSFER)
+  int64 amount = 4;
+  int32 basis_points = 5;   // INTEREST
+}
+
+message CommandReply {
+  bool accepted = 1;        // falso: rejeitada (ex.: saldo insuficiente)
+  string detail = 2;
+  int32 sender = 3;         // identificador da operação: (sender, number)
+  int32 number = 4;
+}
+
+message QueryReply {
+  int32 peer_id = 1;
+  int32 experiment_id = 2;
+  repeated int64 balances = 3;
+  string digest = 4;
+  int32 applied = 5;
+  bool finished = 6;        // rodada encerrada: o estado é o final
+}
+
+service Peer {
+  rpc PrepareExperiment(PrepareRequest) returns (Reply);
+  rpc StartExperiment(Empty) returns (Reply);
+  rpc FinishExperiment(Empty) returns (Reply);  // fim da rodada interativa
+  rpc AbortExperiment(Empty) returns (Reply);
+  rpc SubmitCommand(Command) returns (CommandReply);
+  rpc Query(Empty) returns (QueryReply);
+  rpc Stop(Empty) returns (Reply);
+}
+
+// --- Coordenador -------------------------------------------------------------
+
+// Operação na ordem em que a réplica a aplicou.
+message AppliedOp {
+  int32 sender = 1;
+  int32 number = 2;
+  bool accepted = 3;
+  string description = 4;
+}
+
+// Contadores do multicast UDP confiável de uma réplica em uma rodada.
+message PeerStats {
+  int32 data_sent = 1;        // mensagens DATA enviadas pela primeira vez
+  int32 retransmissions = 2;  // reenvios por falta de ACK (todos os tipos)
+  int32 simulated_drops = 3;  // datagramas descartados por UDP_LOSS_RATE
+  int32 acks_sent = 4;
+  int32 acks_received = 5;
+  int32 duplicates = 6;       // pacotes recebidos de novo e descartados
+  int32 gave_up = 7;          // pacotes abandonados após UDP_MAX_RETRIES
+}
+
+// Estado final de uma réplica ao fim da rodada.
+message StateReport {
+  int32 peer_id = 1;
+  int32 experiment_id = 2;
+  int32 originated = 3;          // operações enviadas por esta agência
+  repeated AppliedOp applied = 4;
+  repeated int64 balances = 5;
+  string digest = 6;
+  PeerStats stats = 7;
+  int32 held = 8;                // mensagens que esperaram na fila FIFO
+}
+
+service Coordinator {
+  rpc SubmitReport(StateReport) returns (Reply);
+}

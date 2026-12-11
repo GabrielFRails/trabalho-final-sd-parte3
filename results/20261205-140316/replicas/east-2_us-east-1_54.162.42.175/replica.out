@@ -1,0 +1,13 @@
+Réplica divulgada como: 54.162.42.175 (UDP 6789, gRPC 5679)
+Servidor (Group Manager e coordenador): 54.209.83.210
+17:00:41.132 Replica gRPC listening on 0.0.0.0:5679
+17:00:41.132 Connecting to Group Manager gRPC...
+17:00:41.138 Registered as branch 2 (54.162.42.175, UDP 6789, gRPC 5679)
+17:00:41.138 Waiting for the coordinator to start a round...
+17:01:14.591 Round aborted by the coordinator.
+17:01:44.572 Round aborted by the coordinator.
+17:02:14.595 Round aborted by the coordinator.
+17:02:44.601 Round aborted by the coordinator.
+17:02:59.584 Terminating.
+17:02:59.584 Shutting down.
+17:02:59.587 Unregistered from the Group Manager.

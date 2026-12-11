@@ -1,0 +1,6 @@
+Réplica divulgada como: 16.146.107.32 (UDP 6789, gRPC 5679)
+Servidor (Group Manager e coordenador): 54.209.83.210
+17:00:44.485 Replica gRPC listening on 0.0.0.0:5679
+17:00:44.485 Connecting to Group Manager gRPC...
+17:00:44.663 Registered as branch 3 (16.146.107.32, UDP 6789, gRPC 5679)
+17:00:44.663 Waiting for the coordinator to start a round...
