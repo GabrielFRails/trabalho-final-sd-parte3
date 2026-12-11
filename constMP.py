@@ -67,8 +67,15 @@ UDP_JITTER_MS = _env_float("UDP_JITTER_MS", 0)
 BANK_ACCOUNTS = _env_int("BANK_ACCOUNTS", 10)
 BANK_INITIAL_CENTS = _env_int("BANK_INITIAL_CENTS", 100_000)  # R$ 1000,00
 
+# --- Ordenação total (Parte 3) ---------------------------------------------
+# Política de entrega do grupo:
+# - "total": ordem total com relógios lógicos de Lamport (Cap. 5, padrão)
+# - "fifo":  apenas ordem FIFO por remetente (linha de base da Parte 2)
+# Todas as réplicas de uma rodada devem usar a mesma política.
+DELIVERY_ORDER = os.getenv("DELIVERY_ORDER", "total").strip().lower()
+
 # Nível de log: INFO mostra cada operação aplicada; DEBUG também mostra
-# handshakes e mensagens retidas na fila FIFO; WARNING só avisos.
+# handshakes, relógio lógico e mensagens retidas; WARNING só avisos.
 LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
 
 

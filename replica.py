@@ -32,6 +32,7 @@ from bank import Bank, InvalidCommand, describe, validate
 from constMP import (
     BANK_ACCOUNTS,
     BANK_INITIAL_CENTS,
+    DELIVERY_ORDER,
     PEER_ADVERTISED_HOST,
     PEER_BIND_ADDR,
     PEER_RPC_PORT,
@@ -47,7 +48,7 @@ from constMP import (
     UDP_RETRANSMIT_TIMEOUT,
     configure_logging,
 )
-from groupComm import GroupChannel
+from groupComm import GroupChannel, make_policy
 from workload import Workload
 
 log = logging.getLogger("replica")
@@ -136,8 +137,11 @@ class Round:
             self.sock.close()
             raise
 
+        policy = make_policy(DELIVERY_ORDER, my_id,
+                             [member["id"] for member in members])
         self.group = GroupChannel(
             self.sock, my_id, experiment_id, members, self._apply,
+            policy=policy,
             loss_rate=UDP_LOSS_RATE,
             retransmit_timeout=UDP_RETRANSMIT_TIMEOUT,
             max_retries=UDP_MAX_RETRIES,
@@ -204,8 +208,9 @@ class Round:
 
     def _run(self):
         try:
-            log.info("Round %d: branch %d, members %s", self.experiment_id,
-                     self.my_id, [m["id"] for m in self.members])
+            log.info("Round %d: branch %d, policy %s, members %s",
+                     self.experiment_id, self.my_id, self.group.policy.name,
+                     [m["id"] for m in self.members])
             self.group.announce()
             if not self._wait(self.group.handshake_complete.wait):
                 return
@@ -308,27 +313,41 @@ class Round:
             digest = self.bank.digest()
         stats = self.group.stats()
         originated = self.group.sent_count
+        policy = self.group.policy
+
+        payload = {
+            "branch": self.my_id,
+            "round": self.experiment_id,
+            "delivery_order": policy.name,
+            "digest": digest,
+            "balances": balances,
+            "applied": [
+                {"op": [src, seq], "accepted": accepted, "command": text}
+                for src, seq, accepted, text in applied
+            ],
+        }
+        if hasattr(policy, "clock"):
+            payload["final_clock"] = policy.clock
+            payload["max_queue_size"] = policy.max_queue_size
+            payload["fifo_held"] = policy.fifo_held_count
 
         with open(f"replica{self.my_id}_round{self.experiment_id}.json", "w",
                   encoding="utf-8") as output:
-            json.dump({
-                "branch": self.my_id,
-                "round": self.experiment_id,
-                "digest": digest,
-                "balances": balances,
-                "applied": [
-                    {"op": [src, seq], "accepted": accepted, "command": text}
-                    for src, seq, accepted, text in applied
-                ],
-            }, output, indent=1)
+            json.dump(payload, output, indent=1)
 
         log.info("Final state: digest %s, %d operations applied (%d rejected)",
                  digest, len(applied),
                  sum(1 for *_, accepted, _ in applied if not accepted))
         log.info("UDP stats: %s",
                  ", ".join(f"{k}={v}" for k, v in asdict(stats).items()))
-        log.info("FIFO: %d messages arrived early and waited in the hold-back "
-                 "queue", self.group.held_count)
+        if hasattr(policy, "clock"):
+            log.info("Total order (Lamport): clock=%d, held=%d, "
+                     "max_queue=%d, fifo_reordered=%d",
+                     policy.clock, self.group.held_count,
+                     policy.max_queue_size, policy.fifo_held_count)
+        else:
+            log.info("FIFO: %d messages arrived early and waited in the "
+                     "hold-back queue", self.group.held_count)
         if stats.gave_up:
             log.warning("Gave up on %d packets after %d retransmissions",
                         stats.gave_up, UDP_MAX_RETRIES)
@@ -346,6 +365,7 @@ class Round:
             digest=digest,
             stats=mpcomm_pb2.PeerStats(**asdict(stats)),
             held=self.group.held_count,
+            delivery_order=policy.name,
         )
         try:
             with rpcClient.coordinator() as coordinator:
@@ -392,7 +412,7 @@ class PeerServicer(mpcomm_pb2_grpc.PeerServicer):
                     request.seed,
                     request.interactive,
                 )
-            except (OSError, RuntimeError, grpc.RpcError) as error:
+            except (OSError, RuntimeError, ValueError, grpc.RpcError) as error:
                 message = f"Could not prepare: {rpcClient.describe_error(error)}"
                 log.warning(message)
                 context.abort(grpc.StatusCode.FAILED_PRECONDITION, message)
