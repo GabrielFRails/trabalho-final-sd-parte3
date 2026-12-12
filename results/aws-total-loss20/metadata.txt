@@ -1,0 +1,13 @@
+timestamp=aws-total-loss20
+server_region=us-east-1
+server_ip=3.221.53.250
+us_east_1_replicas=44.202.82.188 3.80.150.154
+us_west_2_replicas=54.212.88.204 35.93.72.231
+rounds=30 100
+workload_seed=7
+udp_retransmit_timeout=0.3
+udp_loss_rate=0.2
+peer_send_ms=10-100
+bank_accounts=10
+bank_initial_cents=100000
+delivery_order=total

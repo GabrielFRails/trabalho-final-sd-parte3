@@ -1,0 +1,547 @@
+Réplica divulgada como: 35.93.72.231 (UDP 6789, gRPC 5679)
+Servidor (Group Manager e coordenador): 3.221.53.250
+02:08:19.444 Replica gRPC listening on 0.0.0.0:5679
+02:08:19.445 Connecting to Group Manager gRPC...
+02:08:19.651 Registered as branch 3 (35.93.72.231, UDP 6789, gRPC 5679)
+02:08:19.651 Waiting for the coordinator to start a round...
+02:08:25.852 Simulating UDP loss: 20% of the datagrams
+02:08:26.054 Round 1: branch 3, policy fifo, members [0, 1, 2, 3]
+02:08:26.226 Received all 4 handshakes.
+02:08:26.378 (2,0) DEPOSIT acc 9 322.00                   ok       balance 1322.00
+02:08:26.396 (2,1) DEPOSIT acc 4 271.00                   ok       balance 1271.00
+02:08:26.446 (1,0) WITHDRAW acc 8 181.00                  ok       balance 819.00
+02:08:26.477 (1,1) INTEREST 1.54%                         ok       total 10572.33
+02:08:26.478 (0,0) INTEREST 1.36%                         ok       total 10716.03
+02:08:26.496 (2,2) DEPOSIT acc 3 445.00                   ok       balance 1474.20
+02:08:26.572 (1,2) TRANSFER acc 1 -> acc 5 641.00         ok       balances 388.20 / 1670.20
+02:08:26.577 (2,3) DEPOSIT acc 5 138.00                   ok       balance 1808.20
+02:08:26.583 (3,0) DEPOSIT acc 1 253.00                   ok       balance 641.20
+02:08:26.583 (3,1) DEPOSIT acc 6 391.00                   ok       balance 1420.20
+02:08:26.583 (3,2) WITHDRAW acc 8 433.00                  ok       balance 409.91
+02:08:26.583 (3,3) DEPOSIT acc 9 141.00                   ok       balance 1501.60
+02:08:26.583 (3,4) WITHDRAW acc 4 95.00                   ok       balance 1213.12
+02:08:26.619 (1,3) DEPOSIT acc 0 276.00                   ok       balance 1305.20
+02:08:26.640 (1,4) TRANSFER acc 9 -> acc 3 667.00         ok       balances 834.60 / 2141.20
+02:08:26.645 (2,4) TRANSFER acc 7 -> acc 5 316.00         ok       balances 713.20 / 2124.20
+02:08:26.651 (3,5) DEPOSIT acc 6 369.00                   ok       balance 1789.20
+02:08:26.742 (3,6) WITHDRAW acc 0 635.00                  ok       balance 670.20
+02:08:26.777 (3,7) DEPOSIT acc 1 289.00                   ok       balance 930.20
+02:08:26.795 (0,1) WITHDRAW acc 5 794.00                  ok       balance 1330.20
+02:08:26.795 (0,2) INTEREST 1.01%                         ok       total 11172.70
+02:08:26.988 (1,5) TRANSFER acc 2 -> acc 6 352.00         ok       balances 687.59 / 2159.27
+02:08:26.988 (1,6) DEPOSIT acc 6 213.00                   ok       balance 2372.27
+02:08:26.988 (1,7) TRANSFER acc 6 -> acc 2 95.00          ok       balances 2277.27 / 782.59
+02:08:26.988 (1,8) DEPOSIT acc 8 346.00                   ok       balance 760.05
+02:08:26.988 (1,9) TRANSFER acc 3 -> acc 4 566.00         ok       balances 1596.82 / 1791.37
+02:08:26.988 (1,10) TRANSFER acc 0 -> acc 8 476.00         ok       balances 200.96 / 1236.05
+02:08:27.004 (1,11) INTEREST 1.12%                         ok       total 11863.05
+02:08:27.018 (1,12) TRANSFER acc 4 -> acc 9 452.00         ok       balances 1359.43 / 1304.46
+02:08:27.066 (1,13) INTEREST 0.68%                         ok       total 11943.67
+02:08:27.121 (1,14) INTEREST 0.94%                         ok       total 12055.89
+02:08:27.153 (1,15) TRANSFER acc 3 -> acc 2 770.00         ok       balances 870.95 / 1574.21
+02:08:27.181 (3,8) WITHDRAW acc 6 269.00                  ok       balance 2071.21
+02:08:27.181 (3,9) DEPOSIT acc 5 492.00                   ok       balance 1872.75
+02:08:27.182 (3,10) DEPOSIT acc 1 36.00                    ok       balance 1001.56
+02:08:27.182 (3,11) TRANSFER acc 9 -> acc 0 415.00         ok       balances 910.67 / 621.51
+02:08:27.233 (1,16) DEPOSIT acc 4 271.00                   ok       balance 1652.53
+02:08:27.307 (1,17) DEPOSIT acc 8 488.00                   ok       balance 1758.20
+02:08:27.387 (1,18) DEPOSIT acc 6 314.00                   ok       balance 2385.21
+02:08:27.435 (3,12) DEPOSIT acc 1 229.00                   ok       balance 1230.56
+02:08:27.435 (3,13) TRANSFER acc 0 -> acc 5 108.00         ok       balances 513.51 / 1980.75
+02:08:27.435 (3,14) WITHDRAW acc 8 722.00                  ok       balance 1036.20
+02:08:27.488 (2,5) DEPOSIT acc 6 218.00                   ok       balance 2603.21
+02:08:27.488 (2,6) DEPOSIT acc 2 78.00                    ok       balance 1652.21
+02:08:27.488 (2,7) DEPOSIT acc 1 170.00                   ok       balance 1400.56
+02:08:27.488 (2,8) DEPOSIT acc 2 327.00                   ok       balance 1979.21
+02:08:27.488 (2,9) DEPOSIT acc 3 368.00                   ok       balance 1238.95
+02:08:27.488 (2,10) DEPOSIT acc 0 87.00                    ok       balance 600.51
+02:08:27.488 (2,11) INTEREST 0.93%                         ok       total 14274.36
+02:08:27.488 (2,12) TRANSFER acc 5 -> acc 3 145.00         ok       balances 1854.17 / 1395.47
+02:08:27.488 (2,13) DEPOSIT acc 4 491.00                   ok       balance 2158.89
+02:08:27.489 (2,14) DEPOSIT acc 6 156.00                   ok       balance 2783.41
+02:08:27.489 (2,15) TRANSFER acc 4 -> acc 9 567.00         ok       balances 1591.89 / 1486.13
+02:08:27.489 (2,16) DEPOSIT acc 5 110.00                   ok       balance 1964.17
+02:08:27.495 (0,3) DEPOSIT acc 9 458.00                   ok       balance 1944.13
+02:08:27.496 (0,4) WITHDRAW acc 8 67.00                   ok       balance 978.83
+02:08:27.496 (0,5) WITHDRAW acc 9 134.00                  ok       balance 1810.13
+02:08:27.496 (0,6) TRANSFER acc 9 -> acc 4 248.00         ok       balances 1562.13 / 1839.89
+02:08:27.496 (0,7) TRANSFER acc 9 -> acc 8 450.00         ok       balances 1112.13 / 1428.83
+02:08:27.496 (0,8) INTEREST 1.45%                         ok       total 15509.98
+02:08:27.496 (0,9) TRANSFER acc 5 -> acc 0 230.00         ok       balances 1762.65 / 844.87
+02:08:27.496 (0,10) WITHDRAW acc 6 781.00                  ok       balance 2042.76
+02:08:27.496 (0,11) DEPOSIT acc 7 46.00                    ok       balance 804.01
+02:08:27.496 (0,12) TRANSFER acc 7 -> acc 0 654.00         ok       balances 150.01 / 1498.87
+02:08:27.496 (0,13) TRANSFER acc 8 -> acc 4 509.00         ok       balances 940.54 / 2375.56
+02:08:27.496 (0,14) DEPOSIT acc 2 204.00                   ok       balance 2230.57
+02:08:27.496 (0,15) DEPOSIT acc 1 332.00                   ok       balance 1766.07
+02:08:27.496 (0,16) WITHDRAW acc 7 502.00                  REJECTED insufficient funds (balance 150.01)
+02:08:27.496 (0,17) TRANSFER acc 6 -> acc 4 538.00         ok       balances 1504.76 / 2913.56
+02:08:27.496 (0,18) WITHDRAW acc 9 344.00                  ok       balance 784.25
+02:08:27.496 (0,19) WITHDRAW acc 8 514.00                  ok       balance 426.54
+02:08:27.649 (3,15) DEPOSIT acc 3 54.00                    ok       balance 1469.70
+02:08:27.649 (3,16) DEPOSIT acc 3 390.00                   ok       balance 1859.70
+02:08:27.649 (3,17) WITHDRAW acc 3 732.00                  ok       balance 1127.70
+02:08:27.649 (3,18) DEPOSIT acc 5 110.00                   ok       balance 1872.65
+02:08:27.729 (1,19) WITHDRAW acc 9 575.00                  ok       balance 209.25
+02:08:27.730 (1,20) DEPOSIT acc 0 51.00                    ok       balance 1549.87
+02:08:27.730 (1,21) DEPOSIT acc 7 160.00                   ok       balance 310.01
+02:08:27.730 (1,22) WITHDRAW acc 8 286.00                  ok       balance 140.54
+02:08:27.730 (1,23) TRANSFER acc 8 -> acc 7 250.00         REJECTED insufficient funds (balance 140.54)
+02:08:27.780 (0,20) WITHDRAW acc 2 464.00                  ok       balance 1766.57
+02:08:27.871 (0,21) DEPOSIT acc 9 223.00                   ok       balance 432.25
+02:08:27.872 (0,22) WITHDRAW acc 0 218.00                  ok       balance 1331.87
+02:08:27.872 (0,23) WITHDRAW acc 7 595.00                  REJECTED insufficient funds (balance 310.01)
+02:08:27.872 (0,24) DEPOSIT acc 9 492.00                   ok       balance 924.25
+02:08:27.872 (0,25) INTEREST 1.22%                         ok       total 13824.55
+02:08:27.872 (0,26) TRANSFER acc 8 -> acc 7 685.00         REJECTED insufficient funds (balance 142.25)
+02:08:27.883 (3,19) WITHDRAW acc 2 211.00                  ok       balance 1577.12
+02:08:27.917 (0,27) TRANSFER acc 0 -> acc 5 763.00         ok       balances 585.11 / 2658.49
+02:08:27.923 (3,20) TRANSFER acc 4 -> acc 8 603.00         ok       balances 2346.10 / 745.25
+02:08:27.968 (0,28) DEPOSIT acc 7 23.00                    ok       balance 336.79
+02:08:28.015 (3,21) INTEREST 1.7%                          ok       total 13868.32
+02:08:28.063 (0,29) DEPOSIT acc 5 215.00                   ok       balance 2918.68
+02:08:28.118 (2,17) TRANSFER acc 3 -> acc 2 506.00         ok       balances 654.85 / 2109.93
+02:08:28.118 (2,18) DEPOSIT acc 5 385.00                   ok       balance 3303.68
+02:08:28.118 (2,19) DEPOSIT acc 3 127.00                   ok       balance 781.85
+02:08:28.118 (2,20) INTEREST 0.8%                          ok       total 14712.04
+02:08:28.118 (2,21) TRANSFER acc 1 -> acc 4 102.00         ok       balances 1730.53 / 2507.06
+02:08:28.118 (2,22) DEPOSIT acc 6 107.00                   ok       balance 1668.39
+02:08:28.118 (2,23) DEPOSIT acc 4 115.00                   ok       balance 2622.06
+02:08:28.118 (2,24) DEPOSIT acc 7 269.00                   ok       balance 614.25
+02:08:28.118 (2,25) WITHDRAW acc 1 206.00                  ok       balance 1524.53
+02:08:28.118 (2,26) TRANSFER acc 6 -> acc 7 295.00         ok       balances 1373.39 / 909.25
+02:08:28.118 (2,27) TRANSFER acc 7 -> acc 8 472.00         ok       balances 437.25 / 1235.97
+02:08:28.118 (2,28) DEPOSIT acc 5 280.00                   ok       balance 3610.10
+02:08:28.118 (2,29) WITHDRAW acc 3 77.00                   ok       balance 711.10
+02:08:28.136 Sent 30 generated operations.
+02:08:28.523 (1,24) TRANSFER acc 6 -> acc 3 788.00         ok       balances 585.39 / 1499.10
+02:08:28.523 (1,25) TRANSFER acc 8 -> acc 6 614.00         ok       balances 621.97 / 1199.39
+02:08:28.523 (1,26) WITHDRAW acc 0 652.00                  REJECTED insufficient funds (balance 599.81)
+02:08:29.112 (3,22) WITHDRAW acc 5 743.00                  ok       balance 2867.10
+02:08:29.113 (3,23) WITHDRAW acc 3 376.00                  ok       balance 1123.10
+02:08:29.113 (3,24) TRANSFER acc 8 -> acc 4 371.00         ok       balances 250.97 / 2993.06
+02:08:29.265 (3,25) TRANSFER acc 5 -> acc 6 516.00         ok       balances 2351.10 / 1715.39
+02:08:29.265 (3,26) WITHDRAW acc 0 86.00                   ok       balance 513.81
+02:08:29.265 (3,27) DEPOSIT acc 8 138.00                   ok       balance 388.97
+02:08:29.265 (3,28) WITHDRAW acc 9 193.00                  ok       balance 766.03
+02:08:29.265 (3,29) WITHDRAW acc 8 744.00                  REJECTED insufficient funds (balance 388.97)
+02:08:29.672 (1,27) TRANSFER acc 0 -> acc 3 126.00         ok       balances 387.81 / 1249.10
+02:08:29.672 (1,28) DEPOSIT acc 5 484.00                   ok       balance 2835.10
+02:08:29.672 (1,29) WITHDRAW acc 5 223.00                  ok       balance 2612.10
+02:08:29.672 All messages delivered.
+02:08:29.674 Final state: digest 8921bbfead3aa1be, 120 operations applied (6 rejected)
+02:08:29.674 UDP stats: data_sent=120, order_acks_sent=0, retransmissions=88, simulated_drops=94, acks_sent=171, acks_received=128, duplicates=43, gave_up=0
+02:08:29.674 FIFO: 76 messages arrived early and waited in the hold-back queue
+02:08:29.881 State report sent to the coordinator.
+02:08:30.680 Simulating UDP loss: 20% of the datagrams
+02:08:30.866 Round 2: branch 3, policy fifo, members [0, 1, 2, 3]
+02:08:31.057 Received all 4 handshakes.
+02:08:31.086 (2,0) DEPOSIT acc 9 322.00                   ok       balance 1322.00
+02:08:31.099 (0,0) INTEREST 1.36%                         ok       total 10462.37
+02:08:31.194 (0,1) WITHDRAW acc 5 794.00                  ok       balance 219.60
+02:08:31.248 (0,2) INTEREST 1.01%                         ok       total 9765.95
+02:08:31.290 (1,0) WITHDRAW acc 8 181.00                  ok       balance 842.83
+02:08:31.297 (0,3) DEPOSIT acc 9 458.00                   ok       balance 1811.50
+02:08:31.343 (1,1) INTEREST 1.54%                         ok       total 10197.54
+02:08:31.352 (0,4) WITHDRAW acc 8 67.00                   ok       balance 788.80
+02:08:31.380 (3,0) DEPOSIT acc 1 253.00                   ok       balance 1292.59
+02:08:31.381 (3,1) DEPOSIT acc 6 391.00                   ok       balance 1430.59
+02:08:31.420 (2,1) DEPOSIT acc 4 271.00                   ok       balance 1310.59
+02:08:31.420 (2,2) DEPOSIT acc 3 445.00                   ok       balance 1484.59
+02:08:31.420 (2,3) DEPOSIT acc 5 138.00                   ok       balance 363.22
+02:08:31.420 (2,4) TRANSFER acc 7 -> acc 5 316.00         ok       balances 723.59 / 679.22
+02:08:31.420 (2,5) DEPOSIT acc 6 218.00                   ok       balance 1648.59
+02:08:31.447 (0,5) WITHDRAW acc 9 134.00                  ok       balance 1705.39
+02:08:31.462 (3,2) WITHDRAW acc 8 433.00                  ok       balance 355.80
+02:08:31.462 (2,6) DEPOSIT acc 2 78.00                    ok       balance 1117.59
+02:08:31.481 (2,7) DEPOSIT acc 1 170.00                   ok       balance 1462.59
+02:08:31.543 (0,6) TRANSFER acc 9 -> acc 4 248.00         ok       balances 1457.39 / 1558.59
+02:08:31.553 (3,3) DEPOSIT acc 9 141.00                   ok       balance 1598.39
+02:08:31.553 (3,4) WITHDRAW acc 4 95.00                   ok       balance 1463.59
+02:08:31.553 (3,5) DEPOSIT acc 6 369.00                   ok       balance 2017.59
+02:08:31.553 (3,6) WITHDRAW acc 0 635.00                  ok       balance 404.59
+02:08:31.553 (3,7) DEPOSIT acc 1 289.00                   ok       balance 1751.59
+02:08:31.574 (2,8) DEPOSIT acc 2 327.00                   ok       balance 1444.59
+02:08:31.590 (0,7) TRANSFER acc 9 -> acc 8 450.00         ok       balances 1148.39 / 805.80
+02:08:31.632 (2,9) DEPOSIT acc 3 368.00                   ok       balance 1852.59
+02:08:31.642 (0,8) INTEREST 1.45%                         ok       total 12469.72
+02:08:31.719 (1,2) TRANSFER acc 1 -> acc 5 641.00         ok       balances 1135.98 / 1330.06
+02:08:31.776 (3,8) WITHDRAW acc 6 269.00                  ok       balance 1777.84
+02:08:31.776 (3,9) DEPOSIT acc 5 492.00                   ok       balance 1822.06
+02:08:31.777 (3,10) DEPOSIT acc 1 36.00                    ok       balance 1171.98
+02:08:31.777 (3,11) TRANSFER acc 9 -> acc 0 415.00         ok       balances 750.04 / 825.45
+02:08:31.777 (3,12) DEPOSIT acc 1 229.00                   ok       balance 1400.98
+02:08:31.777 (3,13) TRANSFER acc 0 -> acc 5 108.00         ok       balances 717.45 / 1930.06
+02:08:31.797 (3,14) WITHDRAW acc 8 722.00                  ok       balance 95.48
+02:08:31.800 (1,3) DEPOSIT acc 0 276.00                   ok       balance 993.45
+02:08:31.800 (1,4) TRANSFER acc 9 -> acc 3 667.00         ok       balances 83.04 / 2546.45
+02:08:31.800 (1,5) TRANSFER acc 2 -> acc 6 352.00         ok       balances 1113.53 / 2129.84
+02:08:31.839 (3,15) DEPOSIT acc 3 54.00                    ok       balance 2600.45
+02:08:31.905 (3,16) DEPOSIT acc 3 390.00                   ok       balance 2990.45
+02:08:31.964 (3,17) WITHDRAW acc 3 732.00                  ok       balance 2258.45
+02:08:31.968 (2,10) DEPOSIT acc 0 87.00                    ok       balance 1080.45
+02:08:31.968 (2,11) INTEREST 0.93%                         ok       total 12425.14
+02:08:31.968 (2,12) TRANSFER acc 5 -> acc 3 145.00         ok       balances 1803.00 / 2424.45
+02:08:32.012 (0,9) TRANSFER acc 5 -> acc 0 230.00         ok       balances 1573.00 / 1320.49
+02:08:32.024 (1,6) DEPOSIT acc 6 213.00                   ok       balance 2362.64
+02:08:32.024 (1,7) TRANSFER acc 6 -> acc 2 95.00          ok       balances 2267.64 / 1218.88
+02:08:32.024 (1,8) DEPOSIT acc 8 346.00                   ok       balance 442.36
+02:08:32.024 (1,9) TRANSFER acc 3 -> acc 4 566.00         ok       balances 1858.45 / 2064.61
+02:08:32.024 (1,10) TRANSFER acc 0 -> acc 8 476.00         ok       balances 844.49 / 918.36
+02:08:32.044 (1,11) INTEREST 1.12%                         ok       total 13129.50
+02:08:32.063 (0,10) WITHDRAW acc 6 781.00                  ok       balance 1512.03
+02:08:32.063 (0,11) DEPOSIT acc 7 46.00                    ok       balance 795.19
+02:08:32.063 (0,12) TRANSFER acc 7 -> acc 0 654.00         ok       balances 141.19 / 1507.94
+02:08:32.063 (0,13) TRANSFER acc 8 -> acc 4 509.00         ok       balances 419.64 / 2596.73
+02:08:32.063 (0,14) DEPOSIT acc 2 204.00                   ok       balance 1436.53
+02:08:32.074 (0,15) DEPOSIT acc 1 332.00                   ok       balance 1761.83
+02:08:32.132 (0,16) WITHDRAW acc 7 502.00                  REJECTED insufficient funds (balance 141.19)
+02:08:32.430 (1,12) TRANSFER acc 4 -> acc 9 452.00         ok       balances 2144.73 / 536.74
+02:08:32.449 (0,17) TRANSFER acc 6 -> acc 4 538.00         ok       balances 974.03 / 2682.73
+02:08:32.449 (0,18) WITHDRAW acc 9 344.00                  ok       balance 192.74
+02:08:32.470 (1,13) INTEREST 0.68%                         ok       total 12672.05
+02:08:32.470 (1,14) INTEREST 0.94%                         ok       total 12791.12
+02:08:32.470 (1,15) TRANSFER acc 3 -> acc 2 770.00         ok       balances 1139.81 / 2229.88
+02:08:32.470 (1,16) DEPOSIT acc 4 271.00                   ok       balance 2997.35
+02:08:32.470 (1,17) DEPOSIT acc 8 488.00                   ok       balance 914.46
+02:08:32.470 (1,18) DEPOSIT acc 6 314.00                   ok       balance 1303.86
+02:08:32.471 (1,19) WITHDRAW acc 9 575.00                  REJECTED insufficient funds (balance 195.87)
+02:08:32.628 (2,13) DEPOSIT acc 4 491.00                   ok       balance 3488.35
+02:08:32.628 (2,14) DEPOSIT acc 6 156.00                   ok       balance 1459.86
+02:08:32.628 (2,15) TRANSFER acc 4 -> acc 9 567.00         ok       balances 2921.35 / 762.87
+02:08:32.628 (2,16) DEPOSIT acc 5 110.00                   ok       balance 1726.47
+02:08:32.628 (2,17) TRANSFER acc 3 -> acc 2 506.00         ok       balances 633.81 / 2735.88
+02:08:32.628 (2,18) DEPOSIT acc 5 385.00                   ok       balance 2111.47
+02:08:32.628 (2,19) DEPOSIT acc 3 127.00                   ok       balance 760.81
+02:08:32.628 (2,20) INTEREST 0.8%                          ok       total 15254.13
+02:08:32.628 (2,21) TRANSFER acc 1 -> acc 4 102.00         ok       balances 1702.80 / 3046.72
+02:08:32.689 (2,22) DEPOSIT acc 6 107.00                   ok       balance 1578.53
+02:08:32.689 (2,23) DEPOSIT acc 4 115.00                   ok       balance 3161.72
+02:08:32.689 (2,24) DEPOSIT acc 7 269.00                   ok       balance 413.62
+02:08:32.689 (2,25) WITHDRAW acc 1 206.00                  ok       balance 1496.80
+02:08:32.689 (2,26) TRANSFER acc 6 -> acc 7 295.00         ok       balances 1283.53 / 708.62
+02:08:32.700 (2,27) TRANSFER acc 7 -> acc 8 472.00         ok       balances 236.62 / 1393.77
+02:08:32.755 (1,20) DEPOSIT acc 0 51.00                    ok       balance 1595.71
+02:08:32.847 (1,21) DEPOSIT acc 7 160.00                   ok       balance 396.62
+02:08:32.853 (3,18) DEPOSIT acc 5 110.00                   ok       balance 2238.36
+02:08:32.853 (3,19) WITHDRAW acc 2 211.00                  ok       balance 2546.76
+02:08:32.853 (3,20) TRANSFER acc 4 -> acc 8 603.00         ok       balances 2558.72 / 1996.77
+02:08:32.853 (3,21) INTEREST 1.7%                          ok       total 15915.12
+02:08:32.853 (3,22) WITHDRAW acc 5 743.00                  ok       balance 1533.41
+02:08:32.853 (3,23) WITHDRAW acc 3 376.00                  ok       balance 403.92
+02:08:32.853 (3,24) TRANSFER acc 8 -> acc 4 371.00         ok       balances 1659.71 / 2973.21
+02:08:32.853 (3,25) TRANSFER acc 5 -> acc 6 516.00         ok       balances 1017.41 / 1821.35
+02:08:32.853 (3,26) WITHDRAW acc 0 86.00                   ok       balance 1536.83
+02:08:32.853 (3,27) DEPOSIT acc 8 138.00                   ok       balance 1797.71
+02:08:32.853 (3,28) WITHDRAW acc 9 193.00                  ok       balance 589.04
+02:08:32.853 (3,29) WITHDRAW acc 8 744.00                  ok       balance 1053.71
+02:08:32.853 (3,30) DEPOSIT acc 6 366.00                   ok       balance 2187.35
+02:08:32.853 (3,31) TRANSFER acc 1 -> acc 3 468.00         ok       balances 1054.24 / 871.92
+02:08:32.853 (3,32) DEPOSIT acc 8 466.00                   ok       balance 1519.71
+02:08:33.017 (0,19) WITHDRAW acc 8 514.00                  ok       balance 1005.71
+02:08:33.018 (0,20) WITHDRAW acc 2 464.00                  ok       balance 2126.05
+02:08:33.018 (0,21) DEPOSIT acc 9 223.00                   ok       balance 812.04
+02:08:33.018 (0,22) WITHDRAW acc 0 218.00                  ok       balance 1318.83
+02:08:33.018 (0,23) WITHDRAW acc 7 595.00                  REJECTED insufficient funds (balance 403.36)
+02:08:33.018 (0,24) DEPOSIT acc 9 492.00                   ok       balance 1304.04
+02:08:33.018 (0,25) INTEREST 1.22%                         ok       total 14436.06
+02:08:33.018 (0,26) TRANSFER acc 8 -> acc 7 685.00         ok       balances 332.97 / 1093.28
+02:08:33.018 (0,27) TRANSFER acc 0 -> acc 5 763.00         ok       balances 571.91 / 1792.82
+02:08:33.018 (0,28) DEPOSIT acc 7 23.00                    ok       balance 1116.28
+02:08:33.018 (0,29) DEPOSIT acc 5 215.00                   ok       balance 2007.82
+02:08:33.018 (0,30) WITHDRAW acc 8 57.00                   ok       balance 275.97
+02:08:33.055 (2,28) DEPOSIT acc 5 280.00                   ok       balance 2287.82
+02:08:33.067 (0,31) DEPOSIT acc 4 213.00                   ok       balance 3222.48
+02:08:33.146 (2,29) WITHDRAW acc 3 77.00                   ok       balance 805.55
+02:08:33.146 (2,30) WITHDRAW acc 2 473.00                  ok       balance 1678.98
+02:08:33.146 (2,31) INTEREST 1.97%                         ok       total 14846.85
+02:08:33.146 (2,32) TRANSFER acc 0 -> acc 4 82.00          ok       balances 501.17 / 3367.96
+02:08:33.158 (0,32) DEPOSIT acc 7 417.00                   ok       balance 1555.27
+02:08:33.395 (1,22) WITHDRAW acc 8 286.00                  REJECTED insufficient funds (balance 281.40)
+02:08:33.395 (1,23) TRANSFER acc 8 -> acc 7 250.00         ok       balances 31.40 / 1805.27
+02:08:33.410 (2,33) DEPOSIT acc 8 392.00                   ok       balance 423.40
+02:08:33.410 (2,34) WITHDRAW acc 3 285.00                  ok       balance 536.41
+02:08:33.410 (2,35) WITHDRAW acc 5 195.00                  ok       balance 2137.89
+02:08:33.542 (2,36) DEPOSIT acc 4 28.00                    ok       balance 3395.96
+02:08:33.542 (2,37) DEPOSIT acc 2 344.00                   ok       balance 2056.05
+02:08:33.542 (2,38) WITHDRAW acc 9 261.00                  ok       balance 1084.94
+02:08:33.555 (0,33) TRANSFER acc 7 -> acc 4 146.00         ok       balances 1659.27 / 3541.96
+02:08:33.556 (0,34) TRANSFER acc 7 -> acc 9 795.00         ok       balances 864.27 / 1879.94
+02:08:33.556 (0,35) TRANSFER acc 4 -> acc 7 315.00         ok       balances 3226.96 / 1179.27
+02:08:33.624 (3,33) WITHDRAW acc 4 641.00                  ok       balance 2585.96
+02:08:33.624 (3,34) TRANSFER acc 7 -> acc 4 418.00         ok       balances 761.27 / 3003.96
+02:08:33.624 (3,35) WITHDRAW acc 5 354.00                  ok       balance 1783.89
+02:08:33.795 (2,39) TRANSFER acc 0 -> acc 2 494.00         ok       balances 7.17 / 2550.05
+02:08:33.796 (2,40) DEPOSIT acc 2 403.00                   ok       balance 2953.05
+02:08:34.175 (0,36) DEPOSIT acc 5 233.00                   ok       balance 2016.89
+02:08:34.175 (0,37) TRANSFER acc 6 -> acc 1 244.00         ok       balances 2013.64 / 1332.12
+02:08:34.175 (0,38) WITHDRAW acc 9 209.00                  ok       balance 1670.94
+02:08:34.175 (0,39) DEPOSIT acc 9 65.00                    ok       balance 1735.94
+02:08:34.175 (0,40) WITHDRAW acc 8 363.00                  ok       balance 60.40
+02:08:34.175 (0,41) DEPOSIT acc 6 288.00                   ok       balance 2301.64
+02:08:34.175 (0,42) TRANSFER acc 1 -> acc 5 130.00         ok       balances 1202.12 / 2146.89
+02:08:34.175 (0,43) WITHDRAW acc 3 688.00                  REJECTED insufficient funds (balance 536.41)
+02:08:34.175 (0,44) DEPOSIT acc 9 301.00                   ok       balance 2036.94
+02:08:34.307 (0,45) DEPOSIT acc 5 275.00                   ok       balance 2421.89
+02:08:34.338 (0,46) DEPOSIT acc 0 412.00                   ok       balance 419.17
+02:08:34.338 (0,47) TRANSFER acc 4 -> acc 0 554.00         ok       balances 2449.96 / 973.17
+02:08:34.338 (0,48) DEPOSIT acc 1 73.00                    ok       balance 1275.12
+02:08:34.338 (0,49) DEPOSIT acc 3 62.00                    ok       balance 598.41
+02:08:34.338 (0,50) TRANSFER acc 7 -> acc 9 711.00         ok       balances 50.27 / 2747.94
+02:08:34.375 (3,36) TRANSFER acc 0 -> acc 9 739.00         ok       balances 234.17 / 3486.94
+02:08:34.375 (3,37) DEPOSIT acc 6 311.00                   ok       balance 2612.64
+02:08:34.375 (3,38) WITHDRAW acc 8 424.00                  REJECTED insufficient funds (balance 60.40)
+02:08:34.376 (3,39) DEPOSIT acc 2 382.00                   ok       balance 3335.05
+02:08:34.376 (3,40) TRANSFER acc 4 -> acc 7 312.00         ok       balances 2137.96 / 362.27
+02:08:34.376 (3,41) INTEREST 1.66%                         ok       total 16799.12
+02:08:34.376 (3,42) DEPOSIT acc 1 409.00                   ok       balance 1705.28
+02:08:34.376 (3,43) WITHDRAW acc 5 229.00                  ok       balance 2233.09
+02:08:34.376 (3,44) DEPOSIT acc 5 86.00                    ok       balance 2319.09
+02:08:34.376 (3,45) WITHDRAW acc 1 599.00                  ok       balance 1106.28
+02:08:34.376 (3,46) DEPOSIT acc 2 40.00                    ok       balance 3430.41
+02:08:34.376 (3,47) TRANSFER acc 9 -> acc 8 520.00         ok       balances 3024.82 / 581.40
+02:08:34.376 (3,48) TRANSFER acc 1 -> acc 9 140.00         ok       balances 966.28 / 3164.82
+02:08:34.376 (3,49) TRANSFER acc 1 -> acc 8 458.00         ok       balances 508.28 / 1039.40
+02:08:34.376 (3,50) WITHDRAW acc 0 562.00                  REJECTED insufficient funds (balance 238.05)
+02:08:34.435 (2,41) DEPOSIT acc 1 302.00                   ok       balance 810.28
+02:08:34.435 (2,42) DEPOSIT acc 6 56.00                    ok       balance 2712.00
+02:08:34.435 (2,43) DEPOSIT acc 8 413.00                   ok       balance 1452.40
+02:08:34.435 (2,44) TRANSFER acc 8 -> acc 4 275.00         ok       balances 1177.40 / 2448.45
+02:08:34.435 (2,45) DEPOSIT acc 3 67.00                    ok       balance 675.34
+02:08:34.435 (2,46) TRANSFER acc 1 -> acc 9 198.00         ok       balances 612.28 / 3362.82
+02:08:34.435 (2,47) WITHDRAW acc 9 387.00                  ok       balance 2975.82
+02:08:34.435 (2,48) DEPOSIT acc 2 101.00                   ok       balance 3531.41
+02:08:34.435 (2,49) WITHDRAW acc 3 172.00                  ok       balance 503.34
+02:08:34.435 (2,50) WITHDRAW acc 7 329.00                  ok       balance 39.28
+02:08:34.435 (2,51) WITHDRAW acc 2 514.00                  ok       balance 3017.41
+02:08:34.564 (1,24) TRANSFER acc 6 -> acc 3 788.00         ok       balances 1924.00 / 1291.34
+02:08:34.564 (1,25) TRANSFER acc 8 -> acc 6 614.00         ok       balances 563.40 / 2538.00
+02:08:34.564 (1,26) WITHDRAW acc 0 652.00                  REJECTED insufficient funds (balance 238.05)
+02:08:34.564 (1,27) TRANSFER acc 0 -> acc 3 126.00         ok       balances 112.05 / 1417.34
+02:08:34.564 (1,28) DEPOSIT acc 5 484.00                   ok       balance 2803.09
+02:08:34.564 (1,29) WITHDRAW acc 5 223.00                  ok       balance 2580.09
+02:08:34.564 (1,30) TRANSFER acc 5 -> acc 7 693.00         ok       balances 1887.09 / 732.28
+02:08:34.564 (1,31) WITHDRAW acc 4 534.00                  ok       balance 1914.45
+02:08:34.564 (1,32) INTEREST 0.87%                         ok       total 15907.28
+02:08:34.564 (1,33) INTEREST 1.43%                         ok       total 16134.71
+02:08:34.564 (1,34) DEPOSIT acc 9 277.00                   ok       balance 3321.62
+02:08:34.564 (1,35) INTEREST 0.57%                         ok       total 16505.22
+02:08:34.564 (1,36) DEPOSIT acc 8 10.00                    ok       balance 589.70
+02:08:34.564 (1,37) DEPOSIT acc 8 354.00                   ok       balance 943.70
+02:08:34.564 (1,38) WITHDRAW acc 8 446.00                  ok       balance 497.70
+02:08:34.577 (2,52) TRANSFER acc 2 -> acc 7 543.00         ok       balances 2561.77 / 1296.48
+02:08:34.577 (2,53) INTEREST 1.61%                         ok       total 16687.59
+02:08:34.582 (0,51) DEPOSIT acc 1 103.00                   ok       balance 743.14
+02:08:34.594 (1,39) TRANSFER acc 9 -> acc 6 673.00         ok       balances 2721.33 / 3326.52
+02:08:34.594 (1,40) TRANSFER acc 7 -> acc 1 635.00         ok       balances 682.35 / 1378.14
+02:08:34.594 (1,41) WITHDRAW acc 6 290.00                  ok       balance 3036.52
+02:08:34.594 (1,42) WITHDRAW acc 1 318.00                  ok       balance 1060.14
+02:08:34.594 (1,43) DEPOSIT acc 8 393.00                   ok       balance 898.71
+02:08:34.594 (1,44) DEPOSIT acc 2 177.00                   ok       balance 2780.01
+02:08:34.594 (1,45) WITHDRAW acc 3 473.00                  ok       balance 1008.84
+02:08:34.595 (1,46) WITHDRAW acc 2 161.00                  ok       balance 2619.01
+02:08:34.595 (1,47) INTEREST 1.24%                         ok       total 16318.41
+02:08:34.595 (1,48) TRANSFER acc 8 -> acc 7 345.00         ok       balances 564.85 / 1035.81
+02:08:34.613 (0,52) WITHDRAW acc 3 650.00                  ok       balance 371.34
+02:08:34.613 (0,53) DEPOSIT acc 0 481.00                   ok       balance 599.58
+02:08:34.613 (0,54) TRANSFER acc 6 -> acc 4 519.00         ok       balances 2555.17 / 2545.39
+02:08:34.684 (0,55) WITHDRAW acc 6 418.00                  ok       balance 2137.17
+02:08:34.704 (0,56) TRANSFER acc 1 -> acc 6 426.00         ok       balances 647.28 / 2563.17
+02:08:34.725 (0,57) DEPOSIT acc 0 288.00                   ok       balance 887.58
+02:08:34.725 (0,58) WITHDRAW acc 2 691.00                  ok       balance 1960.48
+02:08:34.725 (0,59) WITHDRAW acc 8 644.00                  REJECTED insufficient funds (balance 564.85)
+02:08:34.730 (2,54) DEPOSIT acc 5 307.00                   ok       balance 2304.44
+02:08:34.770 (2,55) WITHDRAW acc 7 459.00                  ok       balance 576.81
+02:08:34.770 (2,56) INTEREST 1.29%                         ok       total 15372.14
+02:08:34.770 (2,57) WITHDRAW acc 8 98.00                   ok       balance 474.13
+02:08:34.770 (2,58) DEPOSIT acc 3 485.00                   ok       balance 861.13
+02:08:34.770 (2,59) INTEREST 1.85%                         ok       total 16050.64
+02:08:34.770 (2,60) WITHDRAW acc 4 704.00                  ok       balance 1921.91
+02:08:34.771 (2,61) INTEREST 0.56%                         ok       total 15432.53
+02:08:34.832 (3,51) TRANSFER acc 2 -> acc 0 401.00         ok       balances 1632.82 / 1321.77
+02:08:34.832 (3,52) WITHDRAW acc 5 571.00                  ok       balance 1819.65
+02:08:34.832 (3,53) DEPOSIT acc 4 261.00                   ok       balance 2193.67
+02:08:34.832 (3,54) WITHDRAW acc 2 779.00                  ok       balance 853.82
+02:08:34.832 (3,55) WITHDRAW acc 7 778.00                  REJECTED insufficient funds (balance 598.38)
+02:08:34.832 (3,56) DEPOSIT acc 1 193.00                   ok       balance 864.47
+02:08:34.832 (3,57) DEPOSIT acc 4 260.00                   ok       balance 2453.67
+02:08:34.832 (3,58) DEPOSIT acc 2 287.00                   ok       balance 1140.82
+02:08:34.833 (3,59) DEPOSIT acc 9 313.00                   ok       balance 3171.14
+02:08:34.833 (3,60) DEPOSIT acc 7 345.00                   ok       balance 943.38
+02:08:34.833 (3,61) TRANSFER acc 8 -> acc 9 391.00         ok       balances 94.60 / 3562.14
+02:08:34.833 (3,62) DEPOSIT acc 3 230.00                   ok       balance 1111.97
+02:08:34.833 (3,63) TRANSFER acc 8 -> acc 2 545.00         REJECTED insufficient funds (balance 94.60)
+02:08:34.833 (3,64) INTEREST 1.16%                         ok       total 16156.75
+02:08:34.833 (3,65) INTEREST 1.13%                         ok       total 16339.28
+02:08:34.856 (2,62) DEPOSIT acc 9 57.00                    ok       balance 3701.17
+02:08:34.866 (3,66) TRANSFER acc 0 -> acc 1 784.00         ok       balances 568.20 / 1668.37
+02:08:34.867 (0,60) DEPOSIT acc 3 132.00                   ok       balance 1269.57
+02:08:34.867 (0,61) DEPOSIT acc 6 22.00                    ok       balance 2742.29
+02:08:34.867 (0,62) TRANSFER acc 5 -> acc 6 200.00         ok       balances 1661.55 / 2942.29
+02:08:34.867 (0,63) INTEREST 1.47%                         ok       total 16793.52
+02:08:34.867 (0,64) DEPOSIT acc 3 370.00                   ok       balance 1658.23
+02:08:34.867 (0,65) WITHDRAW acc 7 191.00                  ok       balance 788.28
+02:08:34.931 (0,66) DEPOSIT acc 1 438.00                   ok       balance 2130.89
+02:08:35.186 (2,63) INTEREST 1.55%                         ok       total 17680.33
+02:08:35.187 (2,64) DEPOSIT acc 0 367.00                   ok       balance 952.48
+02:08:35.187 (2,65) TRANSFER acc 4 -> acc 7 537.00         ok       balances 2049.53 / 1337.49
+02:08:35.198 (3,67) TRANSFER acc 8 -> acc 1 358.00         REJECTED insufficient funds (balance 99.71)
+02:08:35.198 (3,68) DEPOSIT acc 9 25.00                    ok       balance 3838.78
+02:08:35.198 (3,69) TRANSFER acc 4 -> acc 7 463.00         ok       balances 1586.53 / 1800.49
+02:08:35.198 (3,70) TRANSFER acc 0 -> acc 8 127.00         ok       balances 825.48 / 226.71
+02:08:35.198 (3,71) DEPOSIT acc 7 428.00                   ok       balance 2228.49
+02:08:35.198 (3,72) INTEREST 1.88%                         ok       total 18848.07
+02:08:35.275 (1,49) DEPOSIT acc 4 117.00                   ok       balance 1733.35
+02:08:35.275 (1,50) DEPOSIT acc 0 79.00                    ok       balance 919.99
+02:08:35.275 (1,51) TRANSFER acc 7 -> acc 1 678.00         ok       balances 1592.38 / 2882.59
+02:08:35.275 (1,52) WITHDRAW acc 8 133.00                  ok       balance 97.97
+02:08:35.275 (1,53) DEPOSIT acc 3 199.00                   ok       balance 1914.58
+02:08:35.275 (1,54) WITHDRAW acc 2 550.00                  ok       balance 675.19
+02:08:35.275 (1,55) DEPOSIT acc 6 282.00                   ok       balance 3370.80
+02:08:35.275 (1,56) DEPOSIT acc 8 450.00                   ok       balance 547.97
+02:08:35.275 (1,57) WITHDRAW acc 6 664.00                  ok       balance 2706.80
+02:08:35.275 (1,58) TRANSFER acc 1 -> acc 9 74.00          ok       balances 2808.59 / 3984.94
+02:08:35.275 (1,59) DEPOSIT acc 6 318.00                   ok       balance 3024.80
+02:08:35.275 (1,60) DEPOSIT acc 7 333.00                   ok       balance 1925.38
+02:08:35.276 (1,61) TRANSFER acc 2 -> acc 6 540.00         ok       balances 135.19 / 3564.80
+02:08:35.276 (1,62) WITHDRAW acc 3 682.00                  ok       balance 1232.58
+02:08:35.276 (1,63) TRANSFER acc 7 -> acc 6 279.00         ok       balances 1646.38 / 3843.80
+02:08:35.315 (0,67) DEPOSIT acc 8 332.00                   ok       balance 879.97
+02:08:35.315 (0,68) DEPOSIT acc 6 433.00                   ok       balance 4276.80
+02:08:35.315 (0,69) DEPOSIT acc 8 441.00                   ok       balance 1320.97
+02:08:35.379 (2,66) DEPOSIT acc 2 44.00                    ok       balance 179.19
+02:08:35.380 (2,67) INTEREST 1.41%                         ok       total 20126.87
+02:08:35.380 (2,68) WITHDRAW acc 4 511.00                  ok       balance 1246.79
+02:08:35.380 (2,69) TRANSFER acc 7 -> acc 4 584.00         ok       balances 1085.59 / 1830.79
+02:08:35.380 (2,70) INTEREST 0.84%                         ok       total 19780.58
+02:08:35.380 (2,71) DEPOSIT acc 2 400.00                   ok       balance 583.23
+02:08:35.457 (0,70) TRANSFER acc 7 -> acc 5 704.00         ok       balances 390.70 / 2487.72
+02:08:35.457 (0,71) DEPOSIT acc 8 239.00                   ok       balance 1589.84
+02:08:35.457 (0,72) DEPOSIT acc 9 128.00                   ok       balance 4203.06
+02:08:35.457 (0,73) TRANSFER acc 1 -> acc 3 218.00         ok       balances 2654.11 / 1478.44
+02:08:35.457 (0,74) TRANSFER acc 8 -> acc 0 367.00         ok       balances 1222.84 / 1307.79
+02:08:35.457 (0,75) TRANSFER acc 3 -> acc 0 702.00         ok       balances 776.44 / 2009.79
+02:08:35.457 (0,76) DEPOSIT acc 3 443.00                   ok       balance 1219.44
+02:08:35.457 (0,77) DEPOSIT acc 5 100.00                   ok       balance 2587.72
+02:08:35.457 (0,78) WITHDRAW acc 6 472.00                  ok       balance 3901.53
+02:08:35.461 (2,72) TRANSFER acc 9 -> acc 4 109.00         ok       balances 4094.06 / 1955.16
+02:08:35.492 (3,73) TRANSFER acc 2 -> acc 4 369.00         ok       balances 214.23 / 2324.16
+02:08:35.503 (3,74) DEPOSIT acc 4 48.00                    ok       balance 2372.16
+02:08:35.503 (3,75) DEPOSIT acc 0 223.00                   ok       balance 2232.79
+02:08:35.503 (3,76) DEPOSIT acc 4 344.00                   ok       balance 2716.16
+02:08:35.535 (2,73) DEPOSIT acc 4 99.00                    ok       balance 2815.16
+02:08:35.549 (2,74) TRANSFER acc 7 -> acc 2 120.00         ok       balances 270.70 / 334.23
+02:08:35.580 (1,64) TRANSFER acc 5 -> acc 9 477.00         ok       balances 2110.72 / 4571.06
+02:08:35.580 (1,65) WITHDRAW acc 2 161.00                  ok       balance 173.23
+02:08:35.580 (1,66) WITHDRAW acc 2 101.00                  ok       balance 72.23
+02:08:35.580 (1,67) TRANSFER acc 7 -> acc 0 487.00         REJECTED insufficient funds (balance 270.70)
+02:08:35.580 (1,68) WITHDRAW acc 9 163.00                  ok       balance 4408.06
+02:08:35.637 (2,75) TRANSFER acc 4 -> acc 7 172.00         ok       balances 2643.16 / 442.70
+02:08:35.652 (2,76) TRANSFER acc 7 -> acc 4 255.00         ok       balances 187.70 / 2898.16
+02:08:35.695 (3,77) DEPOSIT acc 8 345.00                   ok       balance 1567.84
+02:08:35.718 (2,77) DEPOSIT acc 1 319.00                   ok       balance 2973.11
+02:08:35.757 (2,78) TRANSFER acc 4 -> acc 2 124.00         ok       balances 2774.16 / 196.23
+02:08:35.787 (3,78) WITHDRAW acc 5 282.00                  ok       balance 1828.72
+02:08:35.787 (3,79) DEPOSIT acc 2 62.00                    ok       balance 258.23
+02:08:35.787 (3,80) TRANSFER acc 6 -> acc 5 233.00         ok       balances 3668.53 / 2061.72
+02:08:35.787 (3,81) DEPOSIT acc 6 223.00                   ok       balance 3891.53
+02:08:35.787 (3,82) WITHDRAW acc 4 452.00                  ok       balance 2322.16
+02:08:35.787 (3,83) DEPOSIT acc 8 472.00                   ok       balance 2039.84
+02:08:35.787 (3,84) DEPOSIT acc 9 39.00                    ok       balance 4447.06
+02:08:35.787 (3,85) DEPOSIT acc 6 371.00                   ok       balance 4262.53
+02:08:35.800 (2,79) TRANSFER acc 0 -> acc 5 730.00         ok       balances 1502.79 / 2791.72
+02:08:35.800 (3,86) INTEREST 0.54%                         ok       total 22123.35
+02:08:35.803 (0,79) DEPOSIT acc 8 51.00                    ok       balance 2101.85
+02:08:35.803 (0,80) DEPOSIT acc 6 227.00                   ok       balance 4512.54
+02:08:35.803 (0,81) TRANSFER acc 9 -> acc 8 545.00         ok       balances 3926.07 / 2646.85
+02:08:35.814 (1,69) DEPOSIT acc 9 246.00                   ok       balance 4172.07
+02:08:35.814 (1,70) INTEREST 0.52%                         ok       total 22765.08
+02:08:35.814 (1,71) TRANSFER acc 8 -> acc 6 145.00         ok       balances 2515.61 / 4681.00
+02:08:35.814 (1,72) DEPOSIT acc 3 275.00                   ok       balance 1507.39
+02:08:35.815 (3,87) WITHDRAW acc 6 451.00                  ok       balance 4230.00
+02:08:35.831 (3,88) WITHDRAW acc 7 145.00                  ok       balance 44.69
+02:08:35.853 (2,80) INTEREST 1.12%                         ok       total 22695.42
+02:08:35.925 (0,82) INTEREST 0.94%                         ok       total 22908.71
+02:08:35.925 (0,83) DEPOSIT acc 6 289.00                   ok       balance 4606.57
+02:08:36.007 (1,73) WITHDRAW acc 6 529.00                  ok       balance 4077.57
+02:08:36.007 (1,74) INTEREST 1.17%                         ok       total 22933.89
+02:08:36.007 (1,75) WITHDRAW acc 6 412.00                  ok       balance 3713.27
+02:08:36.007 (1,76) WITHDRAW acc 1 468.00                  ok       balance 2634.79
+02:08:36.007 (1,77) TRANSFER acc 7 -> acc 6 559.00         REJECTED insufficient funds (balance 46.14)
+02:08:36.007 (1,78) TRANSFER acc 7 -> acc 9 358.00         REJECTED insufficient funds (balance 46.14)
+02:08:36.017 (0,84) WITHDRAW acc 4 150.00                  ok       balance 2273.43
+02:08:36.017 (0,85) DEPOSIT acc 0 284.00                   ok       balance 1852.32
+02:08:36.017 (0,86) DEPOSIT acc 0 161.00                   ok       balance 2013.32
+02:08:36.017 (0,87) TRANSFER acc 7 -> acc 0 493.00         REJECTED insufficient funds (balance 46.14)
+02:08:36.017 (0,88) TRANSFER acc 1 -> acc 6 565.00         ok       balances 2069.79 / 4278.27
+02:08:36.029 (0,89) DEPOSIT acc 1 64.00                    ok       balance 2133.79
+02:08:36.046 (1,79) TRANSFER acc 7 -> acc 6 55.00          REJECTED insufficient funds (balance 46.14)
+02:08:36.063 (0,90) TRANSFER acc 1 -> acc 9 795.00         ok       balances 1338.79 / 5125.67
+02:08:36.064 (1,80) DEPOSIT acc 6 245.00                   ok       balance 4523.27
+02:08:36.096 (0,91) DEPOSIT acc 4 432.00                   ok       balance 2705.43
+02:08:36.155 (1,81) WITHDRAW acc 6 468.00                  ok       balance 4055.27
+02:08:36.163 (3,89) WITHDRAW acc 8 626.00                  ok       balance 1971.73
+02:08:36.163 (3,90) WITHDRAW acc 9 750.00                  ok       balance 4375.67
+02:08:36.163 (3,91) TRANSFER acc 1 -> acc 0 426.00         ok       balances 912.79 / 2439.32
+02:08:36.182 (2,81) DEPOSIT acc 5 471.00                   ok       balance 3384.47
+02:08:36.189 (0,92) TRANSFER acc 5 -> acc 9 501.00         ok       balances 2883.47 / 4876.67
+02:08:36.234 (1,82) TRANSFER acc 5 -> acc 9 676.00         ok       balances 2207.47 / 5552.67
+02:08:36.243 (2,82) WITHDRAW acc 1 594.00                  ok       balance 318.79
+02:08:36.243 (2,83) DEPOSIT acc 4 62.00                    ok       balance 2767.43
+02:08:36.243 (2,84) DEPOSIT acc 3 333.00                   ok       balance 1889.59
+02:08:36.243 (2,85) INTEREST 0.54%                         ok       total 21634.04
+02:08:36.284 (3,92) INTEREST 1.07%                         ok       total 21865.47
+02:08:36.285 (3,93) WITHDRAW acc 9 363.00                  ok       balance 5279.38
+02:08:36.285 (3,94) DEPOSIT acc 4 206.00                   ok       balance 3018.14
+02:08:36.377 Sent 100 generated operations.
+02:08:36.498 (3,95) DEPOSIT acc 5 487.00                   ok       balance 2730.13
+02:08:36.498 (3,96) TRANSFER acc 6 -> acc 3 743.00         ok       balances 3377.78 / 2663.11
+02:08:36.498 (3,97) DEPOSIT acc 8 250.00                   ok       balance 2253.58
+02:08:36.566 (0,93) DEPOSIT acc 8 68.00                    ok       balance 2321.58
+02:08:36.566 (0,94) WITHDRAW acc 2 304.00                  REJECTED insufficient funds (balance 273.82)
+02:08:36.597 (1,83) WITHDRAW acc 8 508.00                  ok       balance 1813.58
+02:08:36.597 (1,84) TRANSFER acc 4 -> acc 7 416.00         ok       balances 2602.14 / 462.87
+02:08:36.597 (1,85) TRANSFER acc 7 -> acc 8 494.00         REJECTED insufficient funds (balance 462.87)
+02:08:36.597 (1,86) DEPOSIT acc 5 42.00                    ok       balance 2772.13
+02:08:36.619 (3,98) WITHDRAW acc 3 217.00                  ok       balance 2446.11
+02:08:36.620 (3,99) DEPOSIT acc 2 390.00                   ok       balance 663.82
+02:08:36.647 (0,95) DEPOSIT acc 9 19.00                    ok       balance 5298.38
+02:08:36.647 (0,96) DEPOSIT acc 5 118.00                   ok       balance 2890.13
+02:08:36.769 (0,97) DEPOSIT acc 5 389.00                   ok       balance 3279.13
+02:08:36.769 (0,98) DEPOSIT acc 1 223.00                   ok       balance 546.93
+02:08:36.769 (0,99) TRANSFER acc 1 -> acc 8 520.00         ok       balances 26.93 / 2333.58
+02:08:36.891 (1,87) INTEREST 0.74%                         ok       total 23139.39
+02:08:36.891 (1,88) DEPOSIT acc 6 116.00                   ok       balance 3518.77
+02:08:36.891 (1,89) DEPOSIT acc 9 279.00                   ok       balance 5616.58
+02:08:36.924 (2,86) INTEREST 1.28%                         ok       total 23835.59
+02:08:36.924 (2,87) WITHDRAW acc 9 72.00                   ok       balance 5616.47
+02:08:36.924 (2,88) DEPOSIT acc 8 347.00                   ok       balance 2727.93
+02:08:36.924 (2,89) TRANSFER acc 9 -> acc 0 339.00         ok       balances 5277.47 / 2868.03
+02:08:36.924 (2,90) DEPOSIT acc 2 341.00                   ok       balance 1018.28
+02:08:36.924 (2,91) WITHDRAW acc 1 297.00                  REJECTED insufficient funds (balance 27.46)
+02:08:36.924 (2,92) DEPOSIT acc 6 431.00                   ok       balance 3994.81
+02:08:36.924 (2,93) INTEREST 1.22%                         ok       total 25186.11
+02:08:36.924 (2,94) DEPOSIT acc 0 65.00                    ok       balance 2968.01
+02:08:36.924 (2,95) TRANSFER acc 9 -> acc 6 253.00         ok       balances 5088.85 / 4296.54
+02:08:36.924 (2,96) INTEREST 1.63%                         ok       total 25662.65
+02:08:36.924 (2,97) TRANSFER acc 4 -> acc 3 348.00         ok       balances 2383.13 / 2915.36
+02:08:37.013 (1,90) DEPOSIT acc 1 477.00                   ok       balance 505.24
+02:08:37.013 (1,91) WITHDRAW acc 3 672.00                  ok       balance 2243.36
+02:08:37.014 (1,92) WITHDRAW acc 7 232.00                  ok       balance 253.80
+02:08:37.014 (1,93) DEPOSIT acc 5 473.00                   ok       balance 3914.67
+02:08:37.014 (1,94) DEPOSIT acc 5 458.00                   ok       balance 4372.67
+02:08:37.056 (2,98) WITHDRAW acc 9 485.00                  ok       balance 4686.79
+02:08:37.056 (2,99) INTEREST 1.18%                         ok       total 25984.66
+02:08:37.817 (1,95) DEPOSIT acc 5 418.00                   ok       balance 4842.26
+02:08:37.838 (1,96) DEPOSIT acc 9 441.00                   ok       balance 5183.09
+02:08:37.838 (1,97) TRANSFER acc 7 -> acc 0 463.00         REJECTED insufficient funds (balance 256.79)
+02:08:37.838 (1,98) TRANSFER acc 9 -> acc 7 314.00         ok       balances 4869.09 / 570.79
+02:08:37.838 (1,99) DEPOSIT acc 2 269.00                   ok       balance 1328.86
+02:08:37.838 All messages delivered.
+02:08:38.534 Final state: digest d6ec506c8cf793bb, 400 operations applied (21 rejected)
+02:08:38.534 UDP stats: data_sent=400, order_acks_sent=0, retransmissions=185, simulated_drops=195, acks_sent=502, acks_received=408, duplicates=94, gave_up=0
+02:08:38.534 FIFO: 274 messages arrived early and waited in the hold-back queue
+02:08:38.732 State report sent to the coordinator.
+02:08:38.905 Terminating.
+02:08:38.992 Shutting down.
+02:08:39.114 Could not unregister: UNAVAILABLE: failed to connect to all addresses; last error: UNAVAILABLE: ipv4:3.221.53.250:5680: recvmsg:Connection reset by peer (104)

@@ -333,8 +333,7 @@ parâmetros de rede/timeout/banco às instâncias EC2.
 ## Resultados de baseline
 
 Estes resultados servem como **linha de base (FIFO sem ordem total)** para
-comparação direta com a Parte 3 (ordem total via relógios de Lamport) e a
-Parte 4.
+comparação direta com a Parte 3 (ordem total via relógios de Lamport).
 
 ### Testes automáticos
 
@@ -419,8 +418,8 @@ entram as alterações da Parte 3.
 - **[`coordinator.py`](../coordinator.py):** já verifica entrega exata, FIFO,
   `digest` (deve passar a imprimir `Replica states: CONSISTENT`), contas
   divergentes e pares invertidos. Opcionalmente pode ganhar exibição de novos
-  contadores de controle (ex.: mensagens de ACK de Lamport) para comparação de
-  custo com a Parte 4.
+  contadores de controle (ex.: mensagens de ACK de Lamport) para medir o custo
+  de coordenação.
 - **[`Makefile`](../Makefile), [`aws/lab.sh`](../aws/lab.sh),
   [`aws/parse_results.py`](../aws/parse_results.py) e `.env`:** reutilizáveis
   para rodar o mesmo experimento com `WORKLOAD_SEED=7` e comparar diretamente
@@ -463,8 +462,7 @@ uma mensagem de controle dedicada).
 3. **Estatísticas (`ChannelStats`):**
    - `data_sent` hoje conta apenas `packet_type == DATA`. Vale adicionar um
      contador separado (ex.: `control_sent` ou `order_acks_sent`) para medir o
-     custo de coordenação da Parte 3 (e compará-lo com a solução mais leve da
-     Parte 4).
+     custo de coordenação da Parte 3.
 
 ### 4. Evolução de `DeliveryPolicy` e `GroupChannel` em [`groupComm.py`](../groupComm.py)
 
@@ -576,4 +574,4 @@ conferir:
 | Contas divergentes | até `10 de 10` | sempre **`0 de 10`** |
 | Pares invertidos | até `9.492` na AWS (rodada 8) | sempre **`0`** |
 | Aceita × rejeitada diferente | até `79` na AWS (rodada 8) | sempre **`0`** |
-| Overhead de mensagens e tempo de rodada | 0 ACKs lógicos; 0,7 s a 57,3 s (AWS) | medir aumento de mensagens de controle (`N²` por operação) e latência para servir de referência à Parte 4 |
+| Overhead de mensagens e tempo de rodada | 0 ACKs lógicos; 0,7 s a 57,3 s (AWS) | medir aumento de mensagens de controle (`N²` por operação) e latência |

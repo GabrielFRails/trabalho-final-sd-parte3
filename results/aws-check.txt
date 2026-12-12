@@ -1,0 +1,12 @@
+./aws/lab.sh check
+==> Verificando conectividade SSH nas 5 instâncias...
+  [OK]   server   (us-east-1) 3.221.53.250    -> Python 3.14.4 venv=ok 
+  [OK]   east-0   (us-east-1) 44.202.82.188   -> Python 3.14.4 venv=ok 
+  [OK]   west-0   (us-west-2) 54.212.88.204   -> Python 3.14.4 venv=ok 
+  [OK]   east-1   (us-east-1) 3.80.150.154    -> Python 3.14.4 venv=ok 
+  [OK]   west-1   (us-west-2) 35.93.72.231    -> Python 3.14.4 venv=ok 
+==> Medindo RTT (TCP porta 22, 5 amostras) a partir do servidor (us-east-1 / 3.221.53.250):
+  server -> us-east-1 (44.202.82.188):
+  min=0.24 ms  med=0.32 ms  max=1.78 ms
+  server -> us-west-2 (54.212.88.204):
+  min=63.42 ms  med=65.07 ms  max=65.96 ms

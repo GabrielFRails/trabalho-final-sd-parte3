@@ -324,6 +324,22 @@ make aws-all               # deploy -> start -> run -> collect -> stop (DELIVERY
 DELIVERY_ORDER=fifo RUN_ID=aws-fifo make aws-all
 ```
 
+Experimento Depósito × Juros entre regiões (seção 4 dos resultados), com dois
+terminais:
+
+```bash
+# Terminal A
+DELIVERY_ORDER=fifo make aws-start   # ou apenas `make aws-start` para total
+make aws-interactive                 # no prompt do coordenador, digite i
+
+# Terminal B: deposit 3 100 na agência 0 e interest 1 na 1ª réplica de us-west-2,
+# disparados no mesmo instante, cada um na EC2 da própria agência
+./aws/deposito_juros.sh
+for b in 0 1 2 3; do make -s aws-client ARGS="--branch $b balance 3"; done
+
+# Terminal A: Enter fecha a rodada e mostra a análise; 0 encerra
+```
+
 ### Variáveis de configuração adicionadas/atualizadas
 
 Além de todas as variáveis documentadas nas [Parte 1](docs/parte1.md#configuração)
@@ -478,6 +494,199 @@ fila de prioridade é o `max_queue_size` de cada réplica, agrupado por região)
   ≈ 7 operações em espera, em média. O coordenador mede apenas o tempo total da
   rodada.
 
+### 4. Depósito × Juros entre regiões na AWS
+
+Executado em 11/12/2026 em uma segunda infraestrutura, com 5 instâncias
+`t3.micro` (Ubuntu 26.04, Python 3.14.4): o servidor e as agências 0 e 1 em
+`us-east-1`, e as agências 2 e 3 em `us-west-2` ($N = 4$ réplicas). O
+experimento reproduz na AWS o exemplo do Cap. 5 (o mesmo da rodada interativa
+descrita em *Execução e configuração*), com as duas operações originadas em
+regiões diferentes.
+
+| Instância (nome no console) | Região | IP público | Papel |
+|---|---|---|---|
+| `peer01` | `us-east-1` | 3.221.53.250 | servidor (Group Manager + coordenador) |
+| `peer02` | `us-east-1` | 44.202.82.188 | agência 0 |
+| `peer03` | `us-east-1` | 3.80.150.154 | agência 1 |
+| `peer` | `us-west-2` | 54.212.88.204 | agência 2 |
+| `peer` | `us-west-2` | 35.93.72.231 | agência 3 |
+
+![Instâncias em us-east-1](docs/img/01-ec2-us-east-1.png)
+*Figura 1. Instâncias em `us-east-1`. As três selecionadas (`peer01` a
+`peer03`) foram usadas no experimento; `peer04` a `peer06` não participaram.*
+
+![Instâncias em us-west-2](docs/img/02-ec2-us-west-2.png)
+*Figura 2. Instâncias em `us-west-2` (agências 2 e 3).*
+
+![Saída de make aws-check](docs/img/03-aws-check.png)
+*Figura 3. `make aws-check`: acesso SSH e ambiente Python nas 5 instâncias. RTT
+medido a partir do servidor: 0,24–1,78 ms dentro de `us-east-1` e
+63,4–66,0 ms até `us-west-2`.*
+
+#### Procedimento
+
+1. Réplicas iniciadas com `DELIVERY_ORDER=fifo` (rodada A) ou `total`
+   (rodada B), e rodada interativa aberta no coordenador.
+2. O script [`aws/deposito_juros.sh`](aws/deposito_juros.sh) dispara, no mesmo
+   instante de relógio, `deposit 3 100` na agência 0 (`us-east-1`) e
+   `interest 1` na agência 2 (`us-west-2`). Cada comando roda na EC2 da própria
+   agência (`bankClient.py --address 127.0.0.1:5679`), e o instante comum é
+   tirado do relógio das EC2, sincronizadas pelo Amazon Time Sync. Enviar as
+   duas operações a partir do servidor não produziria concorrência: só a
+   abertura da conexão gRPC até `us-west-2` leva mais de 100 ms, e o depósito
+   chegaria antes dos juros em todas as réplicas.
+3. Consulta do saldo da conta 3 nas 4 agências (`bankClient.py balance 3`),
+   fechamento da rodada e análise do coordenador.
+
+Com saldo inicial de R\$ 1000,00, o depósito antes dos juros resulta em
+(1000 + 100) × 1,01 = **R\$ 1111,00**, e os juros antes do depósito, em
+1000 × 1,01 + 100 = **R\$ 1110,00**.
+
+#### Resultado
+
+| Política | Agência 0 (`us-east-1`) | Agência 1 (`us-east-1`) | Agência 2 (`us-west-2`) | Agência 3 (`us-west-2`) | Estados distintos | Pares invertidos (vs. agência 0) | `ORDER_ACK` |
+|---|---|---|---|---|---:|---|---:|
+| `fifo` | R\$ 1111,00 | R\$ 1111,00 | R\$ 1110,00 | R\$ 1110,00 | 2 de 4 | 1 de 1 nas agências 2 e 3 | 0 |
+| **`total`** | **R\$ 1111,00** | **R\$ 1111,00** | **R\$ 1111,00** | **R\$ 1111,00** | **1 de 4** | **0** | 32 |
+
+Ordem e instante de aplicação em cada réplica, em milissegundos após o disparo
+(logs das réplicas):
+
+| Réplica | `fifo`: 1ª operação | `fifo`: 2ª operação | `total`: 1ª operação | `total`: 2ª operação |
+|---|---|---|---|---|
+| agência 0 (`us-east-1`) | `DEPOSIT` 19 ms | `INTEREST` 45 ms | `DEPOSIT` 86 ms | `INTEREST` 86 ms |
+| agência 1 (`us-east-1`) | `DEPOSIT` 20 ms | `INTEREST` 47 ms | `DEPOSIT` 89 ms | `INTEREST` 90 ms |
+| agência 2 (`us-west-2`) | `INTEREST` 13 ms | `DEPOSIT` 53 ms | `DEPOSIT` 55 ms | `INTEREST` 80 ms |
+| agência 3 (`us-west-2`) | `INTEREST` 13 ms | `DEPOSIT` 54 ms | `DEPOSIT` 55 ms | `INTEREST` 84 ms |
+
+**Rodada A: `fifo`**
+
+![fifo: disparo e saldos](docs/img/04-fifo-deposito-juros.png)
+*Figura 4. `fifo`: disparo das operações e saldo da conta 3 nas 4 agências. As
+agências de `us-east-1` terminam com R\$ 1111,00 e as de `us-west-2` com
+R\$ 1110,00, com digests diferentes.*
+
+![fifo: análise do coordenador](docs/img/05-fifo-coordenador.png)
+*Figura 5. `fifo`: análise do coordenador. `DIVERGENT (2 distinct states among
+4 replicas)`, conta 3 divergente e ordem invertida nas agências 2 e 3. Não houve
+perda, duplicata nem violação de FIFO.*
+
+![fifo: ordem de aplicação](docs/img/06-fifo-logs-ordem.png)
+*Figura 6. `fifo`: ordem de aplicação nos logs das réplicas. Os logs usam o
+horário UTC das EC2: o disparo das 22:31:17 (horário local, figura 4)
+corresponde a 01:31:17 UTC. Cada região aplica primeiro a operação originada
+nela.*
+
+**Rodada B: `total`**
+
+![total: disparo e saldos](docs/img/07-total-deposito-juros.png)
+*Figura 7. `total`: as 4 agências terminam com R\$ 1111,00 e o mesmo digest.*
+
+![total: análise do coordenador](docs/img/08-total-coordenador.png)
+*Figura 8. `total`: `CONSISTENT (all 4 replicas ...)`, mesma ordem nas 4
+agências e `order_acks_sent=32`.*
+
+![total: ordem de aplicação](docs/img/09-total-logs-ordem.png)
+*Figura 9. `total`: as 4 réplicas aplicam `DEPOSIT` e depois `INTEREST`.*
+
+**Análise:**
+
+- **`fifo`:** cada região aplica primeiro a operação originada nela e recebe a
+  da outra região 26 a 41 ms depois. As duas regiões aplicam as operações em
+  ordens opostas e terminam com saldos diferentes, sem nenhuma falha de
+  transporte. A ordem FIFO foi respeitada, mas ela só ordena mensagens de um
+  mesmo remetente, e aqui as duas operações vêm de remetentes diferentes.
+- **`total`:** as 4 réplicas aplicam as operações na mesma ordem, definida pela
+  chave `(ts, src)`: o carimbo de Lamport e, em caso de empate, o ID do
+  remetente (agência 0 antes da agência 2). Todas terminam com o mesmo saldo e
+  o mesmo digest.
+- **Atraso por operação:** em `total`, uma réplica só aplica uma operação depois
+  de receber o `ORDER_ACK` de todas as outras, inclusive as da outra costa. A
+  agência 0 aplicou o próprio depósito em 86 ms, contra 19 ms em `fifo`, e a
+  agência 2 aplicou os próprios juros em 80 ms, contra 13 ms. A diferença de
+  67 ms corresponde a cerca de 1 RTT entre as regiões (63–66 ms). Essa medição
+  confirma o atraso por operação estimado na seção 3, que o coordenador não
+  mede.
+- **Custo em mensagens:** as 2 operações geraram $2 \times N^2 = 32$
+  `ORDER_ACK` e 72 ACKs de transporte, contra 0 `ORDER_ACK` e 40 ACKs de
+  transporte em `fifo`.
+
+Os artefatos estão em [`results/aws-exp2-fifo/`](results/aws-exp2-fifo/),
+[`results/aws-exp2-total/`](results/aws-exp2-total/) (saída do cliente, saída
+do coordenador e ordem de aplicação por réplica),
+[`results/aws-exp2-resumo.md`](results/aws-exp2-resumo.md) e
+[`results/aws-check.txt`](results/aws-check.txt).
+
+### 5. Perda de 20% dos datagramas na AWS
+
+Na seção 3, a rede da AWS não perdeu nenhum pacote (0 retransmissões e
+`fifo_reordered = 0`), então nem a retransmissão nem o buffer `fseq` foram
+exercitados entre regiões. Este experimento usa a mesma infraestrutura da
+seção 4 ($N = 4$: agências 0 e 1 em `us-east-1`, agências 2 e 3 em
+`us-west-2`) com `UDP_LOSS_RATE=0.2`. Cada réplica descarta 20% dos datagramas
+que envia (`DATA`, `ORDER_ACK` e ACKs de transporte), o que força
+retransmissões e faz pacotes de um mesmo remetente chegarem fora de ordem.
+Carga: `WORKLOAD_SEED=7`, rodadas de 30 e 100 operações por agência e 10–100 ms
+entre envios.
+
+```bash
+UDP_LOSS_RATE=0.2 AWS_ROUNDS="30 100" RUN_ID=aws-total-loss20 make aws-all
+DELIVERY_ORDER=fifo UDP_LOSS_RATE=0.2 AWS_ROUNDS="30 100" RUN_ID=aws-fifo-loss20 make aws-all
+```
+
+| Ops / agência | Política | Estados distintos | Contas diverg. | Pares invertidos (vs. agência 0) | Aceita × rejeitada | `DATA` / `ORDER_ACK` | Retransm. | `fifo_reordered` por réplica | Tempo |
+|---:|---|---|---|---|---|---:|---:|---|---:|
+| 30 | `fifo` | 4 de 4 | 10 de 10 | 709–996 de 7.140 (9,9–13,9%) | 2–8 | 480 / 0 | 322 | – | 4,4 s |
+| 30 | **`total`** | **1 de 4** | **0** | **0 de 7.140** | **0** | 480 / 1.920 | 1.314 | 505–545 | 6,9 s |
+| 100 | `fifo` | 4 de 4 | 10 de 10 | 3.782–5.278 de 79.800 (4,7–6,6%) | 17–23 | 1.600 / 0 | 889 | – | 8,0 s |
+| 100 | **`total`** | **1 de 4** | **0** | **0 de 79.800** | **0** | 1.600 / 6.400 | 4.459 | 1.810–1.879 | 10,1 s |
+
+![total com 20% de perda](docs/img/10-total-perda20.png)
+*Figura 10. `total` com 20% de perda (`results/aws-total-loss20/summary.md`):
+1 estado em 4 réplicas e 0 pares invertidos nas duas rodadas.*
+
+![fifo com 20% de perda](docs/img/11-fifo-perda20.png)
+*Figura 11. `fifo` com 20% de perda (`results/aws-fifo-loss20/summary.md`):
+4 estados distintos em 4 réplicas, 10 de 10 contas divergentes e até 23
+operações aceitas em uma agência e rejeitadas em outra.*
+
+![Métricas da ordem total com 20% de perda](docs/img/12-total-perda20-fseq.png)
+*Figura 12. Métricas internas da ordem total registradas por réplica ao fim de
+cada rodada (logs de `results/aws-total-loss20/replicas/`; duas linhas por
+réplica, na ordem agências 0, 1, 2 e 3). `fifo_reordered` conta os pacotes que
+chegaram antes de um pacote anterior do mesmo remetente e esperaram no buffer
+`fseq`; `max_queue` é o pico da fila de prioridade.*
+
+**Análise:**
+
+- **Consistência:** em `total`, as 4 réplicas terminaram com o mesmo digest e
+  0 pares invertidos em até 79.800 pares comparados. Em `fifo`, cada réplica
+  terminou em um estado diferente; na rodada de 100 ops, de 17 a 23 operações
+  foram aceitas em uma agência e rejeitadas em outra, e o saldo da conta 0
+  variou de R\$ 3051,97 a R\$ 5226,07 entre as agências.
+- **Buffer `fseq`:** cada réplica reordenou de 505 a 545 pacotes (30 ops) e de
+  1.810 a 1.879 pacotes (100 ops), sem nenhum par invertido. É a primeira
+  medição na AWS em que a reordenação de pacotes de um mesmo remetente
+  acontece e o `fseq` restaura a premissa FIFO do algoritmo de Lamport.
+- **Entrega confiável:** `gave_up = 0` e 0 operações faltando em todas as
+  rodadas. Em `total`, o número de retransmissões coincide com o de descartes
+  simulados (1.314 e 1.314; 4.459 e 4.458): cada descarte, de pacote ou de ACK
+  de transporte, foi compensado por uma retransmissão. As duplicatas (611 e
+  2.049) são reenvios de pacotes que já tinham chegado mas cujo ACK foi
+  descartado, e o receptor as descartou.
+- **Custo:** em `total`, as retransmissões foram 4,1× (30 ops) e 5,0× (100 ops)
+  as do `fifo`, porque os `ORDER_ACK` ($N^2 = 16$ por operação) também são
+  descartados e reenviados. O tempo de rodada subiu 57% (6,9 s × 4,4 s) e 26%
+  (10,1 s × 8,0 s). A fila de prioridade chegou a 98–115 operações (30 ops) e
+  148–175 (100 ops): uma operação só sai da fila quando chegam os `ORDER_ACK`
+  de todas as réplicas, e cada `ORDER_ACK` descartado atrasa a entrega em pelo
+  menos um timeout de retransmissão (0,3 s).
+
+Os artefatos completos (`coordinator.out`, `summary.md`, `metadata.txt` e logs
+e JSONs de cada réplica) estão em
+[`results/aws-total-loss20/`](results/aws-total-loss20/) e
+[`results/aws-fifo-loss20/`](results/aws-fifo-loss20/).
+
 ---
 
 ## Considerações sobre garantia de consistência
@@ -494,6 +703,15 @@ cenários testados:
   réplicas encerraram com **1 único digest (`CONSISTENT`)**, **0 contas
   divergentes**, **0 operações com divergência de aceitação/rejeição** e **0
   pares invertidos**.
+- No exemplo **Depósito × Juros** executado entre `us-east-1` e `us-west-2`
+  (seção 4 dos resultados), com as duas operações disparadas no mesmo instante
+  em agências de regiões diferentes, `fifo` terminou com R\$ 1111,00 nas
+  agências do leste e R\$ 1110,00 nas do oeste. Em `total`, as 4 agências
+  terminaram com R\$ 1111,00 e o mesmo digest.
+- Com **20% de perda simulada na AWS** (seção 5 dos resultados), as 2 rodadas
+  em `total` terminaram `CONSISTENT`, com 0 pares invertidos em até 79.800
+  pares comparados. Nas mesmas condições, `fifo` terminou com 4 estados
+  distintos em 4 réplicas e 10 de 10 contas divergentes.
 - Sob as mesmas condições e mesma semente (`WORKLOAD_SEED=7`), a política `fifo`
   divergiu em **todas** as rodadas com latência ou perda, chegando a **6 estados
   distintos em 6 réplicas**, **10 de 10 contas divergentes** e até **7 operações
@@ -539,7 +757,9 @@ garantindo consistência por construção, e não por coincidência.
 - **Dependência de canais confiáveis e FIFO:** a garantia só vale porque
   `ReliableChannel` elimina perdas e duplicatas e a fila `fseq` restaura a ordem
   FIFO unificada de `DATA` e `ORDER_ACK`. Sem `fseq`, a reordenação causada por
-  retransmissões ou jitter quebraria o invariante de Lamport.
+  retransmissões ou jitter quebraria o invariante de Lamport. Na AWS com 20% de
+  perda (seção 5 dos resultados), cada réplica reordenou até 1.879 pacotes no
+  buffer `fseq`, sem nenhum par invertido.
 - **Bloqueio total diante de falha por parada (*crash*):** como cada entrega
   exige `ORDER_ACK` de **todos** os $N$ membros, basta uma única réplica cair ou
   ficar congelada (`kill -9` / `kill -STOP`) para que **nenhuma** réplica consiga
@@ -574,3 +794,11 @@ Lamport (Cap. 5):
   - Sob **rajada** (`0 ms` entre envios, atraso 30–80 ms): o tempo de rodada
     subiu de `0,2 s` para `0,3 s` (**+50%**), refletindo o RTT adicional
     obrigatório para coletar os `ORDER_ACK`s antes da entrega.
+- Atraso por operação medido na AWS ($N = 4$, seção 4 dos resultados): em
+  `total`, a agência 0 aplicou o próprio depósito 86 ms após o disparo, contra
+  19 ms em `fifo`, e a agência 2 aplicou os próprios juros em 80 ms, contra
+  13 ms. Os 67 ms adicionais correspondem a cerca de 1 RTT entre `us-east-1` e
+  `us-west-2` (63–66 ms), o tempo de receber os `ORDER_ACK` da outra região.
+- Sob **20% de perda na AWS** ($N = 4$, 100 ops por agência, seção 5 dos
+  resultados): as retransmissões subiram de 889 (`fifo`) para 4.459 (`total`),
+  5,0×, e o tempo de rodada de 8,0 s para 10,1 s (+26%).

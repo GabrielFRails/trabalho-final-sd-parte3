@@ -12,12 +12,10 @@ Parte 2: Criar uma aplicação para o sistema. Atualmente, ele só faz a troca d
 
 Parte 3: Projetar e implementar um mecanismo de coordenação baseado em ordenação total de mensagens (ver Cap. 5) e verificar a eficácia para garantir a consistência entre as réplicas da base dados.
 
-Parte 4: Projetar e implementar um mecanismo de coordenação mais leve (que envolva menos trocas de mensagens) e que atinja o objetivo de garantir a consistência entre as réplicas. Ver Cap. 7.
-
 OBSERVAÇÕES:
 
 O trabalho deverá ser realizado em grupo de 3 alunos
 Cada parte deverá ser entregue separadamente.
 Entrega via GitHub.
-Entregar: código; readme explicativo da aplicação, incluindo a descrição das funcionalidades, arquitetura e detalhes de implementação; e vídeo com demonstração (com a participação de todos os integrantes do grupo).
+Entregar: código; readme explicativo da aplicação, incluindo a descrição das funcionalidades, arquitetura e detalhes de implementação.
 Última atualização: segunda-feira, 28 set. 2026, 11:36

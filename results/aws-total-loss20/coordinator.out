@@ -1,0 +1,62 @@
+Coordinator gRPC listening on 0.0.0.0:5678
+Operations per branch for an automatic round, 'i' for an interactive round, 0 to terminate => Round 1 (automatic, 30 operations per branch, seed 7), branches [0, 1, 2, 3]
+Branch 0 prepared (round 1).
+Branch 1 prepared (round 1).
+Branch 2 prepared (round 1).
+Branch 3 prepared (round 1).
+Branch 0 started.
+Branch 1 started.
+Branch 2 started.
+Branch 3 started.
+Round 1: waiting for the state reports...
+Received state report from branch 1 (120 operations applied)
+Received state report from branch 3 (120 operations applied)
+Received state report from branch 0 (120 operations applied)
+Received state report from branch 2 (120 operations applied)
+Round 1 finished in 6.9 s
+Delivery policy: total
+branch applied missing duplicates FIFO violations rejected  digest
+     0     120       0          0               0        5  6fdb9d796994d6db
+     1     120       0          0               0        5  6fdb9d796994d6db
+     2     120       0          0               0        5  6fdb9d796994d6db
+     3     120       0          0               0        5  6fdb9d796994d6db
+Expected 120 operations per replica. Totals: 0 missing, 0 duplicates, 0 FIFO violations
+Replica states: CONSISTENT (all 4 replicas with digest 6fdb9d796994d6db)
+Application order compared with branch 0:
+  branch 1: same order (0 of 7140 pairs inverted)
+  branch 2: same order (0 of 7140 pairs inverted)
+  branch 3: same order (0 of 7140 pairs inverted)
+UDP totals: data_sent=480, retransmissions=1314, simulated_drops=1314, acks_sent=3043, acks_received=2432, duplicates=611, gave_up=0, order_acks_sent=1920 | held in hold-back queue: 480
+Operations per branch for an automatic round, 'i' for an interactive round, 0 to terminate => Round 2 (automatic, 100 operations per branch, seed 7), branches [0, 1, 2, 3]
+Branch 0 prepared (round 2).
+Branch 1 prepared (round 2).
+Branch 2 prepared (round 2).
+Branch 3 prepared (round 2).
+Branch 0 started.
+Branch 1 started.
+Branch 2 started.
+Branch 3 started.
+Round 2: waiting for the state reports...
+Received state report from branch 1 (400 operations applied)
+Received state report from branch 2 (400 operations applied)
+Received state report from branch 3 (400 operations applied)
+Received state report from branch 0 (400 operations applied)
+Round 2 finished in 10.1 s
+Delivery policy: total
+branch applied missing duplicates FIFO violations rejected  digest
+     0     400       0          0               0       22  4292754a081971b0
+     1     400       0          0               0       22  4292754a081971b0
+     2     400       0          0               0       22  4292754a081971b0
+     3     400       0          0               0       22  4292754a081971b0
+Expected 400 operations per replica. Totals: 0 missing, 0 duplicates, 0 FIFO violations
+Replica states: CONSISTENT (all 4 replicas with digest 4292754a081971b0)
+Application order compared with branch 0:
+  branch 1: same order (0 of 79800 pairs inverted)
+  branch 2: same order (0 of 79800 pairs inverted)
+  branch 3: same order (0 of 79800 pairs inverted)
+UDP totals: data_sent=1600, retransmissions=4459, simulated_drops=4458, acks_sent=10081, acks_received=8032, duplicates=2049, gave_up=0, order_acks_sent=6400 | held in hold-back queue: 1600
+Operations per branch for an automatic round, 'i' for an interactive round, 0 to terminate => Stopping.
+Branch 0 stopping.
+Branch 1 stopping.
+Branch 2 stopping.
+Branch 3 stopping.

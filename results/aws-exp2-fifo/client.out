@@ -1,0 +1,17 @@
+==> Disparo em 22:31:17:
+    agência 0 (us-east-1, 44.202.82.188): deposit 3 100
+    agência 2 (us-west-2, 54.212.88.204): interest 1
+[us-west-2] enviado em 1797039077.000
+[us-west-2] Operation (2,0) accepted at branch 2: total 10100.00
+[us-east-1] enviado em 1797039077.000
+[us-east-1] Operation (0,0) accepted at branch 0: balance 1100.00
+
+$ for b in 0 1 2 3; do make -s aws-client ARGS="--branch $b balance 3"; done
+Branch 0, round 1 (current state, 2 operations applied, digest feaad926a5e1540e)
+  account  3:      1111.00
+Branch 1, round 1 (current state, 2 operations applied, digest feaad926a5e1540e)
+  account  3:      1111.00
+Branch 2, round 1 (current state, 2 operations applied, digest cef056fc5ff28637)
+  account  3:      1110.00
+Branch 3, round 1 (current state, 2 operations applied, digest cef056fc5ff28637)
+  account  3:      1110.00

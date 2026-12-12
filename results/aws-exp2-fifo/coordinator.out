@@ -1,0 +1,50 @@
+Coordinator gRPC listening on 0.0.0.0:5678
+Operations per branch for an automatic round, 'i' for an interactive round, 0 to terminate => Round 1 (interactive), branches [0, 1, 2, 3]
+Branch 0 prepared (round 1).
+Branch 1 prepared (round 1).
+Branch 2 prepared (round 1).
+Branch 3 prepared (round 1).
+Branch 0 started.
+Branch 1 started.
+Branch 2 started.
+Branch 3 started.
+Interactive round open. Send operations with bankClient.py, e.g.:
+  python3 bankClient.py --branch 0 deposit 3 100
+  python3 bankClient.py --branch 1 interest 1
+  python3 bankClient.py --branch 2 balance
+Press Enter to close the round.
+Branch 0 finishing.
+Branch 1 finishing.
+Branch 2 finishing.
+Branch 3 finishing.
+Round 1: waiting for the state reports...
+Received state report from branch 0 (2 operations applied)
+Received state report from branch 1 (2 operations applied)
+Received state report from branch 2 (2 operations applied)
+Received state report from branch 3 (2 operations applied)
+Round 1 finished in 36.0 s
+Delivery policy: fifo
+branch applied missing duplicates FIFO violations rejected  digest
+     0       2       0          0               0        0  feaad926a5e1540e
+     1       2       0          0               0        0  feaad926a5e1540e
+     2       2       0          0               0        0  cef056fc5ff28637
+     3       2       0          0               0        0  cef056fc5ff28637
+Expected 2 operations per replica. Totals: 0 missing, 0 duplicates, 0 FIFO violations
+Replica states: DIVERGENT (2 distinct states among 4 replicas)
+  digest feaad926a5e1540e: branches [0, 1]
+  digest cef056fc5ff28637: branches [2, 3]
+Divergent accounts: 1 of 10
+  acc      branch 0      branch 1      branch 2      branch 3
+    3       1111.00       1111.00       1110.00       1110.00
+Application order compared with branch 0:
+  branch 1: same order (0 of 1 pairs inverted)
+  branch 2: first difference at position 0; 1 of 1 pairs inverted (100.0%); 0 operations accepted in one replica and rejected in the other
+    position 0: branch 0 applied (0, 0) DEPOSIT acc 3 100.00; branch 2 applied (2, 0) INTEREST 1%
+  branch 3: first difference at position 0; 1 of 1 pairs inverted (100.0%); 0 operations accepted in one replica and rejected in the other
+    position 0: branch 0 applied (0, 0) DEPOSIT acc 3 100.00; branch 3 applied (2, 0) INTEREST 1%
+UDP totals: data_sent=8, retransmissions=0, simulated_drops=0, acks_sent=40, acks_received=40, duplicates=0, gave_up=0, order_acks_sent=0 | held in hold-back queue: 0
+Operations per branch for an automatic round, 'i' for an interactive round, 0 to terminate => Stopping.
+Branch 0 stopping.
+Branch 1 stopping.
+Branch 2 stopping.
+Branch 3 stopping.
